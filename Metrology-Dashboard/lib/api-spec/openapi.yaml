@@ -1,0 +1,336 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Metrologiya Nazorati API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: instruments
+    description: Metrology instrument operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /instruments:
+    get:
+      operationId: listInstruments
+      tags: [instruments]
+      summary: List all instruments
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [active, due_soon, overdue]
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: sex
+          in: query
+          required: false
+          description: Workshop/section filter
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of instruments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Instrument"
+    post:
+      operationId: createInstrument
+      tags: [instruments]
+      summary: Create a new instrument
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InstrumentInput"
+      responses:
+        "201":
+          description: Created instrument
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Instrument"
+
+  /instruments/workshops:
+    get:
+      operationId: listWorkshops
+      tags: [instruments]
+      summary: List unique workshops with instrument counts by status
+      responses:
+        "200":
+          description: List of workshops with counts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkshopSummary"
+
+  /instruments/summary:
+    get:
+      operationId: getInstrumentSummary
+      tags: [instruments]
+      summary: Get dashboard summary counts
+      responses:
+        "200":
+          description: Summary counts by status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InstrumentSummary"
+
+  /instruments/{id}:
+    get:
+      operationId: getInstrument
+      tags: [instruments]
+      summary: Get a single instrument
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Instrument
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Instrument"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateInstrument
+      tags: [instruments]
+      summary: Update an instrument
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InstrumentUpdate"
+      responses:
+        "200":
+          description: Updated instrument
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Instrument"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteInstrument
+      tags: [instruments]
+      summary: Delete an instrument
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /instruments/{id}/history:
+    get:
+      operationId: getInstrumentHistory
+      tags: [instruments]
+      summary: Get calibration history for an instrument
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of calibration history records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CalibrationHistory"
+        "404":
+          description: Not found
+
+components:
+  schemas:
+    CalibrationHistory:
+      type: object
+      required:
+        - id
+        - instrumentId
+        - eskiSana
+        - yangiSana
+        - changedAt
+      properties:
+        id:
+          type: integer
+        instrumentId:
+          type: integer
+        eskiSana:
+          type: string
+          description: Previous calibration date (YYYY-MM-DD)
+        yangiSana:
+          type: string
+          description: New calibration date (YYYY-MM-DD)
+        izoh:
+          type: ["string", "null"]
+          description: Optional note about this change
+        changedAt:
+          type: string
+          description: When the change was recorded (ISO timestamp)
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    Instrument:
+      type: object
+      required:
+        - id
+        - nomi
+        - zavodRaqami
+        - keyingiQiyoslov
+        - sex
+        - status
+        - qolganKun
+        - createdAt
+      properties:
+        id:
+          type: integer
+        nomi:
+          type: string
+          description: Instrument name
+        zavodRaqami:
+          type: string
+          description: Factory/serial number
+        keyingiQiyoslov:
+          type: string
+          description: Next calibration date (ISO date string)
+        sex:
+          type: string
+          description: Workshop/section name
+        status:
+          type: string
+          enum: [active, due_soon, overdue]
+        qolganKun:
+          type: integer
+          description: Days remaining until next calibration (negative if overdue)
+        izoh:
+          type: ["string", "null"]
+          description: Notes/remarks
+        createdAt:
+          type: string
+          description: Record creation timestamp
+
+    InstrumentInput:
+      type: object
+      required:
+        - nomi
+        - zavodRaqami
+        - keyingiQiyoslov
+        - sex
+      properties:
+        nomi:
+          type: string
+          minLength: 1
+        zavodRaqami:
+          type: string
+          minLength: 1
+        keyingiQiyoslov:
+          type: string
+          description: ISO date string (YYYY-MM-DD)
+        sex:
+          type: string
+          minLength: 1
+        izoh:
+          type: string
+
+    InstrumentUpdate:
+      type: object
+      properties:
+        nomi:
+          type: string
+          minLength: 1
+        zavodRaqami:
+          type: string
+          minLength: 1
+        keyingiQiyoslov:
+          type: string
+        sex:
+          type: string
+        izoh:
+          type: string
+
+    WorkshopSummary:
+      type: object
+      required: [sex, total, active, dueSoon, overdue]
+      properties:
+        sex:
+          type: string
+          description: Workshop/section name
+        total:
+          type: integer
+        active:
+          type: integer
+        dueSoon:
+          type: integer
+        overdue:
+          type: integer
+
+    InstrumentSummary:
+      type: object
+      required:
+        - total
+        - active
+        - dueSoon
+        - overdue
+      properties:
+        total:
+          type: integer
+        active:
+          type: integer
+        dueSoon:
+          type: integer
+        overdue:
+          type: integer

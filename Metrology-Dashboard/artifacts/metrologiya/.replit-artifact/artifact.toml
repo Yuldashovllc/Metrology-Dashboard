@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Metrologiya Nazorati"
+version = "1.0.0"
+id = "artifacts/metrologiya"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22662
+
+[services.development]
+run = "pnpm --filter @workspace/metrologiya run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/metrologiya", "run", "build" ]
+publicDir = "artifacts/metrologiya/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22662"
+BASE_PATH = "/"

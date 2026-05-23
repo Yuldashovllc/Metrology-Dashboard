@@ -1,0 +1,15 @@
+import { pgTable, serial, integer, date, timestamp, text } from "drizzle-orm/pg-core";
+import { instrumentsTable } from "./instruments";
+
+export const calibrationHistoryTable = pgTable("calibration_history", {
+  id: serial("id").primaryKey(),
+  instrumentId: integer("instrument_id")
+    .notNull()
+    .references(() => instrumentsTable.id, { onDelete: "cascade" }),
+  eskiSana: date("eski_sana").notNull(),
+  yangiSana: date("yangi_sana").notNull(),
+  izoh: text("izoh"),
+  changedAt: timestamp("changed_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type CalibrationHistory = typeof calibrationHistoryTable.$inferSelect;

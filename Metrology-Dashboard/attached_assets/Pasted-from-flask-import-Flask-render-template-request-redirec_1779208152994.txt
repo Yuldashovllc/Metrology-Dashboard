@@ -1,0 +1,53 @@
+from flask import Flask, render_template, request, redirect, url_for
+from datetime import datetime
+
+app = Flask(__name__)
+
+# Bizning vaqtinchalik bazamiz (Xotirada saqlanadi)
+asboblar_bazasi = [
+    {"nomi": "1-sex Manometri", "sana": "2026-05-20", "zavod_raqami": "M-102"},
+    {"nomi": "2-sex Termometri", "sana": "2026-06-15", "zavod_raqami": "T-505"},
+    {"nomi": "Laboratoriya Tarozisi", "sana": "2026-04-10", "zavod_raqami": "X-009"}
+]
+
+@app.route('/')
+def home():
+    bugun = datetime.now().date()
+    yashil_soni = sariq_soni = qizil_soni = 0
+    yangilangan_royxat = []
+
+    for asbob in asboblar_bazasi:
+        keyingi_sana = datetime.strptime(asbob["sana"], "%Y-%m-%d").date()
+        qolgan_kun = (keyingi_sana - bugun).days
+        
+        if qolgan_kun < 0:
+            status, rang = "Muddati o'tgan", "rgba(231, 76, 60, 0.15)"
+            qizil_soni += 1
+        elif 0 <= qolgan_kun <= 30:
+            status, rang = "Muddat yaqin", "rgba(241, 196, 15, 0.2)"
+            sariq_soni += 1
+        else:
+            status, rang = "Faol", "rgba(46, 204, 113, 0.15)"
+            yashil_soni += 1
+
+        # Har bir asbobga hisoblangan kun va ranglarni biriktiramiz
+        asbob_nusxa = asbob.copy()
+        asbob_nusxa.update({"qolgan_kun": qolgan_kun, "status": status, "rang": rang})
+        yangilangan_royxat.append(asbob_nusxa)
+
+    return render_template('index.html', asboblar=yangilangan_royxat, yashil=yashil_soni, sariq=sariq_soni, qizil=qizil_soni)
+
+@app.route('/qoshish', methods=['POST'])
+def qoshish():
+    # Saytdagi formadan ma'lumotlarni qabul qilib olamiz
+    nomi = request.form.get('nomi')
+    sana = request.form.get('sana')
+    zavod_raqami = request.form.get('zavod_raqami')
+    
+    if nomi and sana and zavod_raqami:
+        asboblar_bazasi.append({"nomi": nomi, "sana": sana, "zavod_raqami": zavod_raqami})
+    
+    return redirect(url_for('home'))
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=8080)

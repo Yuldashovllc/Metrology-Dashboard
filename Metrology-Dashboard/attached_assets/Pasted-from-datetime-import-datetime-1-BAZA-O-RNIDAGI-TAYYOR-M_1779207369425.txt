@@ -1,0 +1,97 @@
+from datetime import datetime
+
+# 1. BAZA O'RNIDAGI TAYYOR MA'LUMOT (Hozircha 3 ta asbob misolida)
+# Kelajakda bu yerda 12,000 ta asbob turadi
+asboblar_bazasi = [
+    {"nomi": "1-sex Manometri", "sana": "2026-05-20", "zavod_raqami": "M-102"},
+    {"nomi": "2-sex Termometri", "sana": "2026-06-15", "zavod_raqami": "T-505"},
+    {"nomi": "Laboratoriya Tarozisi", "sana": "2026-04-10", "zavod_raqami": "X-009"}
+]
+
+def saytni_generatsiya_qil():
+    bugun = datetime.now().date()
+    
+    yashil_soni = 0
+    sariq_soni = 0
+    qizil_soni = 0
+    jadval_qatolari = ""
+
+    # 2. MANTIQLI HISOB-KITOB QISMI
+    for asbob in asboblar_bazasi:
+        keyingi_sana = datetime.strptime(asbob["sana"], "%Y-%m-%d").date()
+        qolgan_kun = (keyingi_sana - bugun).days
+        
+        # Status va ranglarni aniqlash
+        if qolgan_kun < 0:
+            status = "🔴 Muddati o'tgan"
+            rang_klassi = "rgba(231, 76, 60, 0.2)" # qizil fon
+            qizil_soni += 1
+        elif 0 <= qolgan_kun <= 30:
+            status = "🟡 Muddat yaqin"
+            rang_klassi = "rgba(241, 196, 15, 0.2)" # sariq fon
+            sariq_soni += 1
+        else:
+            status = "🟢 Faol"
+            rang_klassi = "rgba(46, 204, 113, 0.2)" # yashil fon
+            yashil_soni += 1
+
+        # Excel jadvali kabi qatorlarni yig'ish
+        jadval_qatolari += f"""
+        <tr style="background-color: {rang_klassi};">
+            <td>{asbob['nomi']}</td>
+            <td>{asbob['zavod_raqami']}</td>
+            <td>{asbob['sana']}</td>
+            <td><b>{qolgan_kun} kun</b></td>
+            <td>{status}</td>
+        </tr>
+        """
+
+    # 3. SAYTNING VIZUAL TASHQI KO'RINISHI (HTML)
+    html_sahifa = f"""
+    <html>
+    <head>
+        <title>Metrologiya Nazorati</title>
+        <style>
+            body {{ font-family: sans-serif; background: #f4f6f9; padding: 20px; }}
+            .dashboard {{ display: flex; gap: 20px; margin-bottom: 30px; }}
+            .card {{ flex: 1; padding: 20px; border-radius: 8px; text-align: center; color: white; font-weight: bold; }}
+            .yashil {{ background: #2ecc71; }}
+            .sariq {{ background: #f1c40f; }}
+            .qizil {{ background: #e74c3c; }}
+            table {{ width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }}
+            th, td {{ padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }}
+            th {{ background: #2c3e50; color: white; }}
+        </style>
+    </head>
+    <body>
+        <h2>Zavod Metrologiya Nazorati Tizimi</h2>
+        
+        <!-- Uch rangli bloklar paneli -->
+        <div class="dashboard">
+            <div class="card yashil">Faol Asboblar: {yashil_soni}</div>
+            <div class="card sariq">Muddatiga 1 oy qoldi: {sariq_soni}</div>
+            <div class="card qizil">Muddati o'tgan: {qizil_soni}</div>
+        </div>
+
+        <!-- Asboblar jadvali -->
+        <table>
+            <tr>
+                <th>Asbob Nomi</th>
+                <th>Zavod Raqami</th>
+                <th>Keyingi Qiyoslov</th>
+                <th>Qolgan Vaqt</th>
+                <th>Status</th>
+            </tr>
+            {jadval_qatolari}
+        </table>
+    </body>
+    </html>
+    """
+    
+    # Sayt kodini faylga saqlaymiz
+    with open("index.html", "w", encoding="utf-8") as f:
+        f.write(html_sahifa)
+    
+    print("🎉 Sayt muvaffaqiyatli yaratildi! index.html faylini ochib ko'rishingiz mumkin.")
+
+saytni_generatsiya_qil()

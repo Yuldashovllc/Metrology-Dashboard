@@ -1,0 +1,97 @@
+import { Link, useLocation } from "wouter";
+import { Activity, Wrench, Bell, FileUp, Factory, ScanLine, BarChart2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useGetInstrumentSummary } from "@workspace/api-client-react";
+
+export function Layout({ children }: { children: React.ReactNode }) {
+  const [location] = useLocation();
+  const { data: summary } = useGetInstrumentSummary();
+  const overdueCount = summary?.overdue ?? 0;
+
+  const navItems = [
+    { href: "/", icon: Activity, label: "Bosh sahifa" },
+    { href: "/workshops", icon: Factory, label: "Sexlar" },
+    { href: "/statistics", icon: BarChart2, label: "Statistika" },
+    { href: "/qr-scan", icon: ScanLine, label: "QR Skaner" },
+    { href: "/instruments/new", icon: Wrench, label: "Yangi qo'shish" },
+    { href: "/import", icon: FileUp, label: "Excel import" },
+  ];
+
+  return (
+    <div className="flex min-h-screen w-full bg-[#F0F4FF] flex-col md:flex-row font-sans">
+      <aside className="w-full md:w-64 bg-gradient-to-b from-[#0F172A] to-[#1E3A5F] flex-shrink-0 flex flex-col hidden md:flex">
+        <div className="p-5 h-16 flex items-center">
+          <div className="flex items-center gap-2 font-semibold text-sm text-white">
+            <Activity className="w-5 h-5 text-[#60A5FA]" />
+            <span className="truncate">Metrologiya</span>
+          </div>
+        </div>
+
+        <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto">
+          {navItems.map(({ href, icon: Icon, label }) => (
+            <Link
+              key={href}
+              href={href}
+              className={cn(
+                "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                location === href
+                  ? "bg-white/10 text-white"
+                  : "text-[#94A3B8] hover:bg-white/5 hover:text-white"
+              )}
+            >
+              <Icon className="w-4 h-4" />
+              {label}
+            </Link>
+          ))}
+
+          <Link
+            href="/notifications"
+            className={cn(
+              "flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+              location === "/notifications"
+                ? "bg-white/10 text-white"
+                : "text-[#94A3B8] hover:bg-white/5 hover:text-white"
+            )}
+          >
+            <div className="flex items-center gap-3">
+              <Bell className="w-4 h-4" />
+              Bildirishnomalar
+            </div>
+            {overdueCount > 0 && (
+              <span className="flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-[#FEE2E2] text-[#C0392B] text-xs font-semibold">
+                {overdueCount}
+              </span>
+            )}
+          </Link>
+        </nav>
+      </aside>
+
+      <main className="flex-1 flex flex-col min-w-0">
+        <header className="h-16 border-b border-[#E5E5EA] bg-white flex items-center justify-between px-5 md:hidden">
+          <div className="flex items-center gap-2 font-semibold text-sm text-[#1D1D1F]">
+            <Activity className="w-5 h-5 text-[#0071E3]" />
+            <span>Metrologiya</span>
+          </div>
+          <div className="flex gap-1">
+            <Link href="/" className="p-2 text-[#6E6E73] hover:text-[#1D1D1F]">
+              <Activity className="w-5 h-5" />
+            </Link>
+            <Link href="/instruments/new" className="p-2 text-[#6E6E73] hover:text-[#1D1D1F]">
+              <Wrench className="w-5 h-5" />
+            </Link>
+            <Link href="/notifications" className="relative p-2 text-[#6E6E73] hover:text-[#1D1D1F]">
+              <Bell className="w-5 h-5" />
+              {overdueCount > 0 && (
+                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#C0392B]" />
+              )}
+            </Link>
+          </div>
+        </header>
+
+        <div className="flex-1 p-6 lg:p-8 overflow-y-auto">
+          {children}
+        </div>
+      </main>
+    </div>
+  );
+}

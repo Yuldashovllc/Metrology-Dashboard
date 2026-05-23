@@ -1,0 +1,62 @@
+# Zavod Metrologiya Nazorati Tizimi
+
+A factory metrology control system for tracking instrument calibration deadlines. Engineers see at a glance which instruments are overdue, expiring soon, or healthy — with a searchable, filterable dashboard table and full CRUD support.
+
+## Run & Operate
+
+- `pnpm --filter @workspace/api-server run dev` — run the API server (port 8080)
+- `pnpm --filter @workspace/metrologiya run dev` — run the frontend (port 22662)
+- `pnpm run typecheck` — full typecheck across all packages
+- `pnpm run build` — typecheck + build all packages
+- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
+- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
+- Required env: `DATABASE_URL` — Postgres connection string
+
+## Stack
+
+- pnpm workspaces, Node.js 24, TypeScript 5.9
+- API: Express 5
+- Frontend: React + Vite + Tailwind CSS + shadcn/ui
+- DB: PostgreSQL + Drizzle ORM
+- Validation: Zod (`zod/v4`), `drizzle-zod`
+- API codegen: Orval (from OpenAPI spec)
+- Build: esbuild (CJS bundle)
+
+## Where things live
+
+- `lib/api-spec/openapi.yaml` — OpenAPI spec (source of truth for all API contracts)
+- `lib/db/src/schema/instruments.ts` — Drizzle schema for instruments table
+- `artifacts/api-server/src/routes/instruments.ts` — API route handlers
+- `artifacts/metrologiya/src/pages/dashboard.tsx` — Main dashboard page
+- `artifacts/metrologiya/src/pages/instrument-form.tsx` — Add instrument form
+- `artifacts/metrologiya/src/pages/instrument-detail.tsx` — Instrument detail/edit
+
+## Architecture decisions
+
+- Status (`active`, `due_soon`, `overdue`) and `qolganKun` (days remaining) are computed at query time on the server — not stored in DB — so they always reflect today's date accurately.
+- `keyingiQiyoslov` (next calibration date) is stored as a `date` column (YYYY-MM-DD) in PostgreSQL.
+- The `/instruments/summary` route is registered before `/instruments/:id` to prevent "summary" being captured as an id parameter.
+- All UI text is in Uzbek language.
+
+## Product
+
+- Dashboard with 4 summary cards (total, active, due-soon, overdue counts)
+- Filterable/searchable instrument table with color-coded status badges
+- Add new instrument form with date picker
+- Instrument detail view with inline editing and delete confirmation
+- Status color coding: green (>30 days), amber (0–30 days), red (overdue)
+
+## User preferences
+
+- UI language: Uzbek
+- Status thresholds: >30 days = active (yashil/green), 0–30 days = due soon (sariq/amber), <0 = overdue (qizil/red)
+
+## Gotchas
+
+- Always run `pnpm --filter @workspace/api-spec run codegen` after changing `openapi.yaml`
+- Always run `pnpm --filter @workspace/db run push` after changing the DB schema
+- Do not restart the frontend workflow while the design subagent is still running
+
+## Pointers
+
+- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
