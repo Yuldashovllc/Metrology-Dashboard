@@ -1,3 +1,4 @@
+import path from "node:path";
 import express, { type Express, type ErrorRequestHandler } from "express";
 import multer from "multer";
 import cors from "cors";
@@ -48,6 +49,34 @@ app.use("/api", router);
 app.use("/api", (_req, res) => {
   res.status(404).json({ error: "Bunday API manzili yo'q." });
 });
+
+// Docker'da (kompyuterda ishlatish) sayt sahifalarini ham shu server beradi:
+// STATIC_DIR — frontend build papkasi (artifacts/metrologiya/dist/public).
+// Replit'da bu o'zgaruvchi yo'q, u yerda frontendni Replit o'zi beradi.
+const staticDir = process.env.STATIC_DIR?.trim();
+if (staticDir) {
+  const ildiz = path.resolve(staticDir);
+  // Vite assets/ fayllari nomida xesh bor, ularni uzoq saqlash mumkin;
+  // index.html esa har safar yangidan olinadi (yangilangandan keyin eski sahifa qolmasin).
+  app.use(
+    express.static(ildiz, {
+      index: "index.html",
+      setHeaders(res, faylYoli) {
+        const assetmi = faylYoli.includes(`${path.sep}assets${path.sep}`);
+        res.setHeader("Cache-Control", assetmi ? "public, max-age=31536000, immutable" : "no-cache");
+      },
+    }),
+  );
+  // Sahifa manzillari (/asboblar, /reja ...) frontend routeri bilan ochiladi.
+  app.use((req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      next();
+      return;
+    }
+    res.setHeader("Cache-Control", "no-cache");
+    res.sendFile(path.join(ildiz, "index.html"));
+  });
+}
 
 // Kutilmagan xatolar ham JSON ko'rinishida qaytadi (Express odatda HTML sahifa
 // yuboradi, unda esa SQL so'rovi va fayl yo'llari ko'rinib qoladi). 5xx xatoning
