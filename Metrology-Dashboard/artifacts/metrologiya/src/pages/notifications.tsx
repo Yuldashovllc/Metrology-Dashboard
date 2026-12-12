@@ -93,10 +93,10 @@ export default function Notifications() {
 
   const lastResultColor =
     schedule?.lastResult === "success"
-      ? "text-[#15803D]"
+      ? "text-[color:var(--c-15803d)]"
       : schedule?.lastResult === "error"
-      ? "text-[#C0392B]"
-      : "text-[#6E6E73]";
+      ? "text-[color:var(--c-c0392b)]"
+      : "text-[color:var(--c-6e6e73)]";
 
   const lastResultLabel =
     schedule?.lastResult === "success"
@@ -112,39 +112,39 @@ export default function Notifications() {
       <div className="flex items-center gap-4">
         <button
           onClick={() => setLocation("/")}
-          className="w-9 h-9 flex items-center justify-center rounded-lg border border-[#E5E5EA] bg-white text-[#6E6E73] hover:bg-[#F5F5F7] transition-colors"
+          className="w-9 h-9 flex items-center justify-center rounded-lg border border-[color:var(--c-e5e5ea)] bg-[color:var(--surface)] text-[color:var(--c-6e6e73)] hover:bg-[color:var(--c-f5f5f7)] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#1D1D1F]">Email bildirishnomalar</h1>
-          <p className="text-sm text-[#6E6E73] mt-0.5">Avtomatik va qo'lda xabar yuborish</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--c-1d1d1f)]">Email bildirishnomalar</h1>
+          <p className="text-sm text-[color:var(--c-6e6e73)] mt-0.5">Avtomatik va qo'lda xabar yuborish</p>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <div className="bg-white rounded-xl p-5 shadow-sm border-t-2 border-t-[#FEE2E2]">
-          <p className="text-xs font-semibold text-[#C0392B] uppercase tracking-wide">Muddati o'tgan</p>
-          <p className="text-3xl font-semibold text-[#1D1D1F] mt-1">{overdueCount}</p>
+        <div className="bg-[color:var(--surface)] rounded-xl p-5 shadow-sm border-t-2 border-t-[color:var(--c-fee2e2)]">
+          <p className="text-xs font-semibold text-[color:var(--c-c0392b)] uppercase tracking-wide">Muddati o'tgan</p>
+          <p className="text-3xl font-semibold text-[color:var(--c-1d1d1f)] mt-1">{overdueCount}</p>
         </div>
-        <div className="bg-white rounded-xl p-5 shadow-sm border-t-2 border-t-[#FEF3C7]">
-          <p className="text-xs font-semibold text-[#B45309] uppercase tracking-wide">Muddat yaqin</p>
-          <p className="text-3xl font-semibold text-[#1D1D1F] mt-1">{dueSoonCount}</p>
+        <div className="bg-[color:var(--surface)] rounded-xl p-5 shadow-sm border-t-2 border-t-[color:var(--c-fef3c7)]">
+          <p className="text-xs font-semibold text-[color:var(--c-b45309)] uppercase tracking-wide">Muddat yaqin</p>
+          <p className="text-3xl font-semibold text-[color:var(--c-1d1d1f)] mt-1">{dueSoonCount}</p>
         </div>
       </div>
 
       {schedule && (
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-          <div className="px-6 py-5 border-b border-[#F5F5F7] flex items-center justify-between">
+        <div className="bg-[color:var(--surface)] rounded-xl shadow-sm overflow-hidden">
+          <div className="px-6 py-5 border-b border-[color:var(--c-f5f5f7)] flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Zap className="w-4 h-4 text-[#6E6E73]" />
-              <h2 className="text-sm font-semibold text-[#1D1D1F]">Avtomatik jadval</h2>
+              <Zap className="w-4 h-4 text-[color:var(--c-6e6e73)]" />
+              <h2 className="text-sm font-semibold text-[color:var(--c-1d1d1f)]">Avtomatik jadval</h2>
             </div>
             <span
               className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
                 schedule.active
-                  ? "bg-[#ECFDF5] text-[#15803D]"
-                  : "bg-[#F5F5F7] text-[#6E6E73]"
+                  ? "bg-[color:var(--c-ecfdf5)] text-[color:var(--c-15803d)]"
+                  : "bg-[color:var(--c-f5f5f7)] text-[color:var(--c-6e6e73)]"
               }`}
             >
               {schedule.active ? "Faol" : "O'chirilgan"}
@@ -152,56 +152,56 @@ export default function Notifications() {
           </div>
 
           {schedule.active ? (
-            <div className="divide-y divide-[#F5F5F7]">
+            <div className="divide-y divide-[color:var(--c-f5f5f7)]">
               <div className="px-6 py-4 flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm text-[#6E6E73]">
+                <div className="flex items-center gap-2 text-sm text-[color:var(--c-6e6e73)]">
                   <Calendar className="w-4 h-4" />
                   Chastota
                 </div>
-                <span className="text-sm font-semibold text-[#1D1D1F]">{modeLabel(schedule.mode)}</span>
+                <span className="text-sm font-semibold text-[color:var(--c-1d1d1f)]">{modeLabel(schedule.mode)}</span>
               </div>
               <div className="px-6 py-4 flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm text-[#6E6E73]">
+                <div className="flex items-center gap-2 text-sm text-[color:var(--c-6e6e73)]">
                   <Clock className="w-4 h-4" />
                   Keyingi yuborish
                 </div>
-                <span className="text-sm font-semibold text-[#1D1D1F]">{formatDateTime(schedule.nextRun)}</span>
+                <span className="text-sm font-semibold text-[color:var(--c-1d1d1f)]">{formatDateTime(schedule.nextRun)}</span>
               </div>
               <div className="px-6 py-4 flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm text-[#6E6E73]">
+                <div className="flex items-center gap-2 text-sm text-[color:var(--c-6e6e73)]">
                   <RefreshCw className="w-4 h-4" />
                   Oxirgi yuborish
                 </div>
                 <div className="text-right">
-                  <span className="text-sm font-semibold text-[#1D1D1F] block">{formatDateTime(schedule.lastRun)}</span>
+                  <span className="text-sm font-semibold text-[color:var(--c-1d1d1f)] block">{formatDateTime(schedule.lastRun)}</span>
                   {schedule.lastRun && (
                     <span className={`text-xs ${lastResultColor}`}>{lastResultLabel}</span>
                   )}
                 </div>
               </div>
               {schedule.cronExpr && (
-                <div className="px-6 py-4 flex items-center justify-between bg-[#F8FAFF]">
-                  <span className="text-xs text-[#6E6E73]">Cron ifodasi</span>
-                  <code className="text-xs font-mono bg-white border border-[#E5E5EA] text-[#0071E3] px-2 py-1 rounded-md">{schedule.cronExpr}</code>
+                <div className="px-6 py-4 flex items-center justify-between bg-[color:var(--c-f8faff)]">
+                  <span className="text-xs text-[color:var(--c-6e6e73)]">Cron ifodasi</span>
+                  <code className="text-xs font-mono bg-[color:var(--surface)] border border-[color:var(--c-e5e5ea)] text-[color:var(--c-0071e3)] px-2 py-1 rounded-md">{schedule.cronExpr}</code>
                 </div>
               )}
             </div>
           ) : (
             <div className="px-6 py-6 space-y-3">
-              <p className="text-sm text-[#6E6E73]">
+              <p className="text-sm text-[color:var(--c-6e6e73)]">
                 Avtomatik jadval yoqilmagan. Quyidagi muhit o'zgaruvchilarini qo'shing:
               </p>
               <div className="space-y-2">
                 <div className="flex items-start gap-3">
-                  <code className="text-xs font-mono bg-[#F5F5F7] text-[#0071E3] px-2 py-1 rounded-md shrink-0">NOTIFY_SCHEDULE</code>
-                  <span className="text-xs text-[#6E6E73]"><strong>daily</strong> (har kuni) yoki <strong>weekly</strong> (har dushanba)</span>
+                  <code className="text-xs font-mono bg-[color:var(--c-f5f5f7)] text-[color:var(--c-0071e3)] px-2 py-1 rounded-md shrink-0">NOTIFY_SCHEDULE</code>
+                  <span className="text-xs text-[color:var(--c-6e6e73)]"><strong>daily</strong> (har kuni) yoki <strong>weekly</strong> (har dushanba)</span>
                 </div>
                 <div className="flex items-start gap-3">
-                  <code className="text-xs font-mono bg-[#F5F5F7] text-[#0071E3] px-2 py-1 rounded-md shrink-0">NOTIFY_HOUR</code>
-                  <span className="text-xs text-[#6E6E73]">Soat (0–23). Misol: <strong>8</strong> = ertalab 08:00</span>
+                  <code className="text-xs font-mono bg-[color:var(--c-f5f5f7)] text-[color:var(--c-0071e3)] px-2 py-1 rounded-md shrink-0">NOTIFY_HOUR</code>
+                  <span className="text-xs text-[color:var(--c-6e6e73)]">Soat (0–23). Misol: <strong>8</strong> = ertalab 08:00</span>
                 </div>
               </div>
-              <p className="text-xs text-[#94A3B8]">
+              <p className="text-xs text-[color:var(--c-94a3b8)]">
                 O'zgaruvchilarni qo'shgandan so'ng serverni qayta ishga tushiring.
               </p>
             </div>
@@ -209,13 +209,13 @@ export default function Notifications() {
         </div>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-        <div className="px-6 py-5 border-b border-[#F5F5F7]">
+      <div className="bg-[color:var(--surface)] rounded-xl shadow-sm overflow-hidden">
+        <div className="px-6 py-5 border-b border-[color:var(--c-f5f5f7)]">
           <div className="flex items-center gap-2">
-            <Settings2 className="w-4 h-4 text-[#6E6E73]" />
-            <h2 className="text-sm font-semibold text-[#1D1D1F]">SMTP sozlamalari</h2>
+            <Settings2 className="w-4 h-4 text-[color:var(--c-6e6e73)]" />
+            <h2 className="text-sm font-semibold text-[color:var(--c-1d1d1f)]">SMTP sozlamalari</h2>
           </div>
-          <p className="text-xs text-[#6E6E73] mt-1">Email yuborish uchun quyidagi muhit o'zgaruvchilarini sozlang</p>
+          <p className="text-xs text-[color:var(--c-6e6e73)] mt-1">Email yuborish uchun quyidagi muhit o'zgaruvchilarini sozlang</p>
         </div>
         <div className="px-6 py-5 space-y-3">
           {[
@@ -226,16 +226,16 @@ export default function Notifications() {
             { key: "SMTP_TO", desc: "Qaysi emailga yuborish (kimga)" },
           ].map((item) => (
             <div key={item.key} className="flex items-start gap-3">
-              <code className="text-xs font-mono bg-[#F5F5F7] text-[#0071E3] px-2 py-1 rounded-md shrink-0 mt-0.5">{item.key}</code>
-              <span className="text-xs text-[#6E6E73]">{item.desc}</span>
+              <code className="text-xs font-mono bg-[color:var(--c-f5f5f7)] text-[color:var(--c-0071e3)] px-2 py-1 rounded-md shrink-0 mt-0.5">{item.key}</code>
+              <span className="text-xs text-[color:var(--c-6e6e73)]">{item.desc}</span>
             </div>
           ))}
         </div>
-        <div className="px-6 py-4 bg-[#F5F5F7] border-t border-[#E5E5EA]">
+        <div className="px-6 py-4 bg-[color:var(--c-f5f5f7)] border-t border-[color:var(--c-e5e5ea)]">
           <button
             onClick={fetchAll}
             disabled={loadingStatus}
-            className="flex items-center gap-2 text-sm font-medium text-[#0071E3] hover:text-[#0077ED] transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 text-sm font-medium text-[color:var(--c-0071e3)] hover:text-[color:var(--c-0077ed)] transition-colors disabled:opacity-50"
           >
             {loadingStatus ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
             Sozlamalarni tekshirish
@@ -244,15 +244,15 @@ export default function Notifications() {
       </div>
 
       {status && (
-        <div className={`bg-white rounded-xl shadow-sm px-6 py-5 flex items-start gap-4 border-l-4 ${status.configured ? "border-l-[#15803D]" : "border-l-[#C0392B]"}`}>
+        <div className={`bg-[color:var(--surface)] rounded-xl shadow-sm px-6 py-5 flex items-start gap-4 border-l-4 ${status.configured ? "border-l-[color:var(--c-15803d)]" : "border-l-[color:var(--c-c0392b)]"}`}>
           {status.configured
-            ? <CheckCircle2 className="w-5 h-5 text-[#15803D] shrink-0 mt-0.5" />
-            : <AlertCircle className="w-5 h-5 text-[#C0392B] shrink-0 mt-0.5" />}
+            ? <CheckCircle2 className="w-5 h-5 text-[color:var(--c-15803d)] shrink-0 mt-0.5" />
+            : <AlertCircle className="w-5 h-5 text-[color:var(--c-c0392b)] shrink-0 mt-0.5" />}
           <div>
-            <p className="text-sm font-semibold text-[#1D1D1F]">
+            <p className="text-sm font-semibold text-[color:var(--c-1d1d1f)]">
               {status.configured ? "SMTP sozlangan" : "SMTP sozlanmagan"}
             </p>
-            <p className="text-xs text-[#6E6E73] mt-1">
+            <p className="text-xs text-[color:var(--c-6e6e73)] mt-1">
               {status.configured
                 ? `Xabar quyidagi manzilga yuboriladi: ${status.smtpTo}`
                 : "Yuqoridagi muhit o'zgaruvchilarini to'ldiring va ilovani qayta ishga tushiring."}
@@ -262,25 +262,25 @@ export default function Notifications() {
       )}
 
       {result && (
-        <div className={`bg-white rounded-xl shadow-sm px-6 py-5 flex items-start gap-4 border-l-4 ${result.error ? "border-l-[#C0392B]" : "border-l-[#15803D]"}`}>
+        <div className={`bg-[color:var(--surface)] rounded-xl shadow-sm px-6 py-5 flex items-start gap-4 border-l-4 ${result.error ? "border-l-[color:var(--c-c0392b)]" : "border-l-[color:var(--c-15803d)]"}`}>
           {result.error
-            ? <AlertCircle className="w-5 h-5 text-[#C0392B] shrink-0 mt-0.5" />
-            : <CheckCircle2 className="w-5 h-5 text-[#15803D] shrink-0 mt-0.5" />}
+            ? <AlertCircle className="w-5 h-5 text-[color:var(--c-c0392b)] shrink-0 mt-0.5" />
+            : <CheckCircle2 className="w-5 h-5 text-[color:var(--c-15803d)] shrink-0 mt-0.5" />}
           <div>
-            <p className="text-sm font-semibold text-[#1D1D1F]">{result.error ? "Xatolik" : "Muvaffaqiyatli"}</p>
-            <p className="text-xs text-[#6E6E73] mt-1">{result.error ?? result.message}</p>
+            <p className="text-sm font-semibold text-[color:var(--c-1d1d1f)]">{result.error ? "Xatolik" : "Muvaffaqiyatli"}</p>
+            <p className="text-xs text-[color:var(--c-6e6e73)] mt-1">{result.error ?? result.message}</p>
           </div>
         </div>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm px-6 py-5">
+      <div className="bg-[color:var(--surface)] rounded-xl shadow-sm px-6 py-5">
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <Bell className="w-4 h-4 text-[#6E6E73]" />
-              <h3 className="text-sm font-semibold text-[#1D1D1F]">Hozir xabar yuborish</h3>
+              <Bell className="w-4 h-4 text-[color:var(--c-6e6e73)]" />
+              <h3 className="text-sm font-semibold text-[color:var(--c-1d1d1f)]">Hozir xabar yuborish</h3>
             </div>
-            <p className="text-xs text-[#6E6E73] mt-1">
+            <p className="text-xs text-[color:var(--c-6e6e73)] mt-1">
               {overdueCount + dueSoonCount === 0
                 ? "Hozircha barcha asboblar muddatida."
                 : `${overdueCount} ta o'tgan va ${dueSoonCount} ta yaqinlashgan asbob haqida xabar yuboriladi.`}
@@ -290,7 +290,7 @@ export default function Notifications() {
           <button
             onClick={sendNotification}
             disabled={sending || overdueCount + dueSoonCount === 0}
-            className="flex items-center gap-2 px-4 py-2 bg-[#0071E3] text-white text-sm font-medium rounded-lg hover:bg-[#0077ED] transition-colors disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+            className="flex items-center gap-2 px-4 py-2 bg-[color:var(--c-0071e3)] text-white text-sm font-medium rounded-lg hover:bg-[color:var(--c-0077ed)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
           >
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {sending ? "Yuborilmoqda..." : "Xabar yuborish"}

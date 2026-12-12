@@ -8,25 +8,25 @@ function getStatusBadge(status: InstrumentStatus, qolganKun: number) {
   switch (status) {
     case "active":
       return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[#D1FADF] text-[#1A7F37]">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-d1fadf)] text-[color:var(--c-1a7f37)]">
           Soz ({qolganKun} kun)
         </span>
       );
     case "due_soon":
       return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[#FEF3C7] text-[#B45309]">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-fef3c7)] text-[color:var(--c-b45309)]">
           Yaqinlashmoqda ({qolganKun} kun)
         </span>
       );
     case "overdue":
       return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[#FEE2E2] text-[#C0392B]">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-fee2e2)] text-[color:var(--c-c0392b)]">
           Muddati o'tgan ({Math.abs(qolganKun)} kun)
         </span>
       );
     default:
       return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[#F5F5F7] text-[#6E6E73]">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-f5f5f7)] text-[color:var(--c-6e6e73)]">
           {status}
         </span>
       );
@@ -65,34 +65,34 @@ export default function WorkshopDetail() {
         <div className="flex items-center gap-4">
           <button
             onClick={() => setLocation("/workshops")}
-            className="w-9 h-9 flex items-center justify-center rounded-lg border border-[#E5E5EA] bg-white text-[#6E6E73] hover:bg-[#F5F5F7] transition-colors"
+            className="w-9 h-9 flex items-center justify-center rounded-lg border border-[color:var(--c-e5e5ea)] bg-[color:var(--surface)] text-[color:var(--c-6e6e73)] hover:bg-[color:var(--c-f5f5f7)] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-[#1D1D1F]">{workshopName}</h1>
-            <p className="text-[#6E6E73] mt-1 text-sm">Sex asboblarining qiyoslov holati</p>
+            <h1 className="text-3xl font-semibold tracking-tight text-[color:var(--c-1d1d1f)]">{workshopName}</h1>
+            <p className="text-[color:var(--c-6e6e73)] mt-1 text-sm">Sex asboblarining qiyoslov holati</p>
           </div>
         </div>
         <div className="flex gap-2">
           <button
             onClick={handlePrint}
-            className="flex items-center gap-2 px-4 py-2 bg-white border border-[#E5E5EA] rounded-lg text-sm font-medium text-[#1D1D1F] hover:bg-[#F5F5F7] transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-[color:var(--surface)] border border-[color:var(--c-e5e5ea)] rounded-lg text-sm font-medium text-[color:var(--c-1d1d1f)] hover:bg-[color:var(--c-f5f5f7)] transition-colors"
           >
-            <Printer className="w-4 h-4 text-[#6E6E73]" />
+            <Printer className="w-4 h-4 text-[color:var(--c-6e6e73)]" />
             Hisobot
           </button>
           <button
             onClick={handleExport}
-            className="flex items-center gap-2 px-4 py-2 bg-white border border-[#E5E5EA] rounded-lg text-sm font-medium text-[#1D1D1F] hover:bg-[#F5F5F7] transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-[color:var(--surface)] border border-[color:var(--c-e5e5ea)] rounded-lg text-sm font-medium text-[color:var(--c-1d1d1f)] hover:bg-[color:var(--c-f5f5f7)] transition-colors"
           >
-            <Download className="w-4 h-4 text-[#6E6E73]" />
+            <Download className="w-4 h-4 text-[color:var(--c-6e6e73)]" />
             Excel
           </button>
           {isAdmin && (
           <button
             onClick={() => setLocation(`/instruments/new`)}
-            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#0071E3] to-[#2563EB] text-white rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
+            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[color:var(--c-0071e3)] to-[color:var(--c-2563eb)] text-white rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
           >
             <Plus className="w-4 h-4" />
             Yangi qo'shish
@@ -102,32 +102,32 @@ export default function WorkshopDetail() {
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-gradient-to-br from-[#EFF6FF] to-[#DBEAFE] rounded-xl p-5 shadow-sm border border-[#BFDBFE] relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-[3px] bg-[#2563EB]" />
-          <p className="text-xs text-[#1E40AF]/80 font-medium mb-1">Jami</p>
-          <p className="text-3xl font-semibold text-[#1E40AF]">{isLoading ? "—" : total}</p>
+        <div className="bg-gradient-to-br from-[color:var(--c-eff6ff)] to-[color:var(--c-dbeafe)] rounded-xl p-5 shadow-sm border border-[color:var(--c-bfdbfe)] relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-[3px] bg-[color:var(--c-2563eb)]" />
+          <p className="text-xs text-[color:var(--c-1e40af)]/80 font-medium mb-1">Jami</p>
+          <p className="text-3xl font-semibold text-[color:var(--c-1e40af)]">{isLoading ? "—" : total}</p>
         </div>
-        <div className="bg-gradient-to-br from-[#ECFDF5] to-[#D1FAE5] rounded-xl p-5 shadow-sm border border-[#A7F3D0] relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-[3px] bg-[#16A34A]" />
-          <p className="text-xs text-[#15803D]/80 font-medium mb-1">Soz</p>
-          <p className="text-3xl font-semibold text-[#15803D]">{isLoading ? "—" : active}</p>
+        <div className="bg-gradient-to-br from-[color:var(--c-ecfdf5)] to-[color:var(--c-d1fae5)] rounded-xl p-5 shadow-sm border border-[color:var(--c-a7f3d0)] relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-[3px] bg-[color:var(--c-16a34a)]" />
+          <p className="text-xs text-[color:var(--c-15803d)]/80 font-medium mb-1">Soz</p>
+          <p className="text-3xl font-semibold text-[color:var(--c-15803d)]">{isLoading ? "—" : active}</p>
         </div>
-        <div className="bg-gradient-to-br from-[#FFFBEB] to-[#FEF3C7] rounded-xl p-5 shadow-sm border border-[#FDE68A] relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-[3px] bg-[#D97706]" />
-          <p className="text-xs text-[#B45309]/80 font-medium mb-1">Yaqinlashmoqda</p>
-          <p className="text-3xl font-semibold text-[#B45309]">{isLoading ? "—" : dueSoon}</p>
+        <div className="bg-gradient-to-br from-[color:var(--c-fffbeb)] to-[color:var(--c-fef3c7)] rounded-xl p-5 shadow-sm border border-[color:var(--c-fde68a)] relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-[3px] bg-[color:var(--c-d97706)]" />
+          <p className="text-xs text-[color:var(--c-b45309)]/80 font-medium mb-1">Yaqinlashmoqda</p>
+          <p className="text-3xl font-semibold text-[color:var(--c-b45309)]">{isLoading ? "—" : dueSoon}</p>
         </div>
-        <div className="bg-gradient-to-br from-[#FFF1F2] to-[#FEE2E2] rounded-xl p-5 shadow-sm border border-[#FECACA] relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-[3px] bg-[#DC2626]" />
-          <p className="text-xs text-[#B91C1C]/80 font-medium mb-1">Muddati o'tgan</p>
-          <p className="text-3xl font-semibold text-[#B91C1C]">{isLoading ? "—" : overdue}</p>
+        <div className="bg-gradient-to-br from-[color:var(--c-fff1f2)] to-[color:var(--c-fee2e2)] rounded-xl p-5 shadow-sm border border-[color:var(--c-fecaca)] relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-full h-[3px] bg-[color:var(--c-dc2626)]" />
+          <p className="text-xs text-[color:var(--c-b91c1c)]/80 font-medium mb-1">Muddati o'tgan</p>
+          <p className="text-3xl font-semibold text-[color:var(--c-b91c1c)]">{isLoading ? "—" : overdue}</p>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-[color:var(--surface)] rounded-xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
-            <thead className="text-xs font-semibold text-[#3730A3] uppercase tracking-wider bg-[#EEF2FF]">
+            <thead className="text-xs font-semibold text-[color:var(--c-3730a3)] uppercase tracking-wider bg-[color:var(--c-eef2ff)]">
               <tr>
                 <th className="px-6 py-4 font-semibold">Asbob nomi</th>
                 <th className="px-6 py-4 font-semibold">Zavod raqami</th>
@@ -135,16 +135,16 @@ export default function WorkshopDetail() {
                 <th className="px-6 py-4 font-semibold text-right">Holat</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E5E5EA]">
+            <tbody className="divide-y divide-[color:var(--c-e5e5ea)]">
               {isLoading ? (
                 <tr>
                   <td colSpan={4} className="h-32 text-center">
-                    <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#6E6E73]" />
+                    <Loader2 className="w-6 h-6 animate-spin mx-auto text-[color:var(--c-6e6e73)]" />
                   </td>
                 </tr>
               ) : instruments?.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="h-32 text-center text-[#6E6E73] text-sm">
+                  <td colSpan={4} className="h-32 text-center text-[color:var(--c-6e6e73)] text-sm">
                     Bu sexda asboblar topilmadi.
                   </td>
                 </tr>
@@ -152,12 +152,12 @@ export default function WorkshopDetail() {
                 instruments?.map((inst) => (
                   <tr
                     key={inst.id}
-                    className="hover:bg-[#F5F5F7] transition-colors cursor-pointer"
+                    className="hover:bg-[color:var(--c-f5f5f7)] transition-colors cursor-pointer"
                     onClick={() => setLocation(`/instruments/${inst.id}`)}
                   >
-                    <td className="px-6 py-4 font-medium text-[#1D1D1F]">{inst.nomi}</td>
-                    <td className="px-6 py-4 text-[#6E6E73] font-mono text-xs">{inst.zavodRaqami}</td>
-                    <td className="px-6 py-4 text-[#1D1D1F]">{formatDateUz(inst.keyingiQiyoslov)}</td>
+                    <td className="px-6 py-4 font-medium text-[color:var(--c-1d1d1f)]">{inst.nomi}</td>
+                    <td className="px-6 py-4 text-[color:var(--c-6e6e73)] font-mono text-xs">{inst.zavodRaqami}</td>
+                    <td className="px-6 py-4 text-[color:var(--c-1d1d1f)]">{formatDateUz(inst.keyingiQiyoslov)}</td>
                     <td className="px-6 py-4 text-right">{getStatusBadge(inst.status, inst.qolganKun)}</td>
                   </tr>
                 ))

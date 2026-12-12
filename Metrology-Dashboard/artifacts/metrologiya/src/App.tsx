@@ -21,6 +21,7 @@ import RequestsPage from "@/pages/requests";
 import AboutPage from "@/pages/about";
 import PlanPage from "@/pages/plan";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { ThemeProvider } from "@/lib/theme";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -67,7 +68,7 @@ function Router() {
 function AuthGate() {
   const { user, loading } = useAuth();
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center text-sm text-[#6E6E73]">Yuklanmoqda...</div>;
+    return <div className="min-h-screen flex items-center justify-center text-sm text-[color:var(--c-6e6e73)]">Yuklanmoqda...</div>;
   }
   if (!user) return <LoginPage />;
   return <Router />;
@@ -76,6 +77,7 @@ function AuthGate() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
       <AuthProvider>
         <TooltipProvider>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
@@ -84,6 +86,7 @@ function App() {
           <Toaster />
         </TooltipProvider>
       </AuthProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

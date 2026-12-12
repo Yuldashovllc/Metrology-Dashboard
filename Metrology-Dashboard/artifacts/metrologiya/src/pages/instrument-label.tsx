@@ -65,12 +65,12 @@ export default function InstrumentLabel() {
 
       <div className="min-h-screen flex flex-col items-center justify-center gap-6 p-6">
         <div
-          className="label-card bg-white rounded-2xl shadow-xl overflow-hidden"
+          className="label-card bg-[color:var(--surface)] rounded-2xl shadow-xl overflow-hidden"
           style={{ width: 320, fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}
         >
-          <div className="bg-gradient-to-r from-[#0F172A] to-[#1E3A5F] px-5 py-3">
+          <div className="bg-gradient-to-r from-[color:var(--c-0f172a)] to-[color:var(--c-1e3a5f)] px-5 py-3">
             <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-[#60A5FA]" />
+              <div className="w-2 h-2 rounded-full bg-[color:var(--c-60a5fa)]" />
               <span className="text-white text-xs font-semibold tracking-wider uppercase">
                 Metrologiya Nazorati
               </span>
@@ -78,7 +78,7 @@ export default function InstrumentLabel() {
           </div>
 
           <div className="px-5 pt-5 pb-4 flex flex-col items-center gap-4">
-            <div className="p-3 border-2 border-[#E5E5EA] rounded-xl">
+            <div className="p-3 border-2 border-[color:var(--c-e5e5ea)] rounded-xl">
               <QRCodeSVG
                 value={instrumentUrl}
                 size={170}
@@ -90,21 +90,21 @@ export default function InstrumentLabel() {
             </div>
 
             <div className="w-full text-center">
-              <h2 className="text-lg font-bold text-[#1D1D1F] leading-tight">{instrument.nomi}</h2>
-              <p className="text-xs font-mono text-[#6E6E73] mt-0.5">SN: {instrument.zavodRaqami}</p>
+              <h2 className="text-lg font-bold text-[color:var(--c-1d1d1f)] leading-tight">{instrument.nomi}</h2>
+              <p className="text-xs font-mono text-[color:var(--c-6e6e73)] mt-0.5">SN: {instrument.zavodRaqami}</p>
             </div>
 
-            <div className="w-full divide-y divide-[#F5F5F7]">
+            <div className="w-full divide-y divide-[color:var(--c-f5f5f7)]">
               <div className="flex justify-between py-2">
-                <span className="text-xs text-[#6E6E73]">Sex / Bo'lim</span>
-                <span className="text-xs font-semibold text-[#1D1D1F]">{instrument.sex}</span>
+                <span className="text-xs text-[color:var(--c-6e6e73)]">Sex / Bo'lim</span>
+                <span className="text-xs font-semibold text-[color:var(--c-1d1d1f)]">{instrument.sex}</span>
               </div>
               <div className="flex justify-between py-2">
-                <span className="text-xs text-[#6E6E73]">Keyingi qiyoslov</span>
-                <span className="text-xs font-semibold text-[#1D1D1F]">{formatDateUz(instrument.keyingiQiyoslov)}</span>
+                <span className="text-xs text-[color:var(--c-6e6e73)]">Keyingi qiyoslov</span>
+                <span className="text-xs font-semibold text-[color:var(--c-1d1d1f)]">{formatDateUz(instrument.keyingiQiyoslov)}</span>
               </div>
               <div className="flex justify-between items-center py-2">
-                <span className="text-xs text-[#6E6E73]">Holat</span>
+                <span className="text-xs text-[color:var(--c-6e6e73)]">Holat</span>
                 <span
                   className="text-xs font-bold px-2 py-0.5 rounded-full"
                   style={{ color: statusColor, backgroundColor: statusColor + "18" }}
@@ -114,7 +114,7 @@ export default function InstrumentLabel() {
               </div>
             </div>
 
-            <p className="text-[10px] text-[#94A3B8] text-center">
+            <p className="text-[10px] text-[color:var(--c-94a3b8)] text-center">
               QR kodni skanerlang — asbob sahifasi ochiladi
             </p>
           </div>
@@ -123,19 +123,19 @@ export default function InstrumentLabel() {
         <div className="no-print flex gap-3">
           <button
             onClick={() => window.print()}
-            className="px-5 py-2.5 bg-[#0F172A] text-white text-sm font-medium rounded-lg hover:bg-[#1E293B] transition-colors"
+            className="px-5 py-2.5 bg-[color:var(--c-0f172a)] text-white text-sm font-medium rounded-lg hover:bg-[color:var(--c-1e293b)] transition-colors"
           >
             Chop etish
           </button>
           <button
             onClick={() => window.history.back()}
-            className="px-5 py-2.5 bg-white border border-[#E5E5EA] text-[#1D1D1F] text-sm font-medium rounded-lg hover:bg-[#F5F5F7] transition-colors"
+            className="px-5 py-2.5 bg-[color:var(--surface)] border border-[color:var(--c-e5e5ea)] text-[color:var(--c-1d1d1f)] text-sm font-medium rounded-lg hover:bg-[color:var(--c-f5f5f7)] transition-colors"
           >
             Ortga
           </button>
         </div>
 
-        <p className="no-print text-xs text-[#94A3B8] text-center max-w-xs">
+        <p className="no-print text-xs text-[color:var(--c-94a3b8)] text-center max-w-xs">
           "Chop etish" bosing yoki brauzer menyusidan chop eting.<br />
           Optimal o'lcham: 80 × 100 mm
         </p>

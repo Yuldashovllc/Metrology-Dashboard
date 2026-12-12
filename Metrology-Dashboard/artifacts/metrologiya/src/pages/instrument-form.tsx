@@ -48,19 +48,19 @@ export default function InstrumentForm() {
       <div className="flex items-center gap-4">
         <button 
           onClick={() => setLocation("/")}
-          className="p-2 text-[#6E6E73] hover:text-[#1D1D1F] bg-white rounded-full border border-[#E5E5EA] transition-colors"
+          className="p-2 text-[color:var(--c-6e6e73)] hover:text-[color:var(--c-1d1d1f)] bg-[color:var(--surface)] rounded-full border border-[color:var(--c-e5e5ea)] transition-colors"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#1D1D1F]">Yangi asbob qo'shish</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--c-1d1d1f)]">Yangi asbob qo'shish</h1>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm p-6 lg:p-8">
+      <div className="bg-[color:var(--surface)] rounded-xl shadow-sm p-6 lg:p-8">
         <div className="mb-6">
-          <h2 className="text-lg font-semibold text-[#1D1D1F]">Asbob ma'lumotlari</h2>
-          <p className="text-[#6E6E73] text-sm mt-1">Barcha majburiy maydonlarni to'ldiring.</p>
+          <h2 className="text-lg font-semibold text-[color:var(--c-1d1d1f)]">Asbob ma'lumotlari</h2>
+          <p className="text-[color:var(--c-6e6e73)] text-sm mt-1">Barcha majburiy maydonlarni to'ldiring.</p>
         </div>
         
         <Form {...form}>
@@ -71,16 +71,16 @@ export default function InstrumentForm() {
                 name="nomi"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-medium text-[#6E6E73] uppercase tracking-wide">Asbob nomi</FormLabel>
+                    <FormLabel className="text-xs font-medium text-[color:var(--c-6e6e73)] uppercase tracking-wide">Asbob nomi</FormLabel>
                     <FormControl>
                       <input 
                         type="text" 
                         placeholder="Masalan: Manometr" 
                         {...field} 
-                        className="w-full px-4 py-2 bg-[#F5F5F7] text-[#1D1D1F] text-sm rounded-lg border-none focus:ring-2 focus:ring-[#0071E3] focus:bg-white outline-none transition-all"
+                        className="w-full px-4 py-2 bg-[color:var(--c-f5f5f7)] text-[color:var(--c-1d1d1f)] text-sm rounded-lg border-none focus:ring-2 focus:ring-[color:var(--c-0071e3)] focus:bg-[color:var(--surface)] outline-none transition-all"
                       />
                     </FormControl>
-                    <FormMessage className="text-[#C0392B] text-xs" />
+                    <FormMessage className="text-[color:var(--c-c0392b)] text-xs" />
                   </FormItem>
                 )}
               />
@@ -89,16 +89,16 @@ export default function InstrumentForm() {
                 name="zavodRaqami"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-medium text-[#6E6E73] uppercase tracking-wide">Zavod raqami</FormLabel>
+                    <FormLabel className="text-xs font-medium text-[color:var(--c-6e6e73)] uppercase tracking-wide">Zavod raqami</FormLabel>
                     <FormControl>
                       <input 
                         type="text" 
                         placeholder="SN-123456" 
                         {...field} 
-                        className="w-full px-4 py-2 bg-[#F5F5F7] text-[#1D1D1F] text-sm rounded-lg border-none font-mono focus:ring-2 focus:ring-[#0071E3] focus:bg-white outline-none transition-all"
+                        className="w-full px-4 py-2 bg-[color:var(--c-f5f5f7)] text-[color:var(--c-1d1d1f)] text-sm rounded-lg border-none font-mono focus:ring-2 focus:ring-[color:var(--c-0071e3)] focus:bg-[color:var(--surface)] outline-none transition-all"
                       />
                     </FormControl>
-                    <FormMessage className="text-[#C0392B] text-xs" />
+                    <FormMessage className="text-[color:var(--c-c0392b)] text-xs" />
                   </FormItem>
                 )}
               />
@@ -107,16 +107,16 @@ export default function InstrumentForm() {
                 name="sex"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-medium text-[#6E6E73] uppercase tracking-wide">Sex / Bo'lim</FormLabel>
+                    <FormLabel className="text-xs font-medium text-[color:var(--c-6e6e73)] uppercase tracking-wide">Sex / Bo'lim</FormLabel>
                     <FormControl>
                       <input 
                         type="text" 
                         placeholder="Masalan: 1-Sex" 
                         {...field} 
-                        className="w-full px-4 py-2 bg-[#F5F5F7] text-[#1D1D1F] text-sm rounded-lg border-none focus:ring-2 focus:ring-[#0071E3] focus:bg-white outline-none transition-all"
+                        className="w-full px-4 py-2 bg-[color:var(--c-f5f5f7)] text-[color:var(--c-1d1d1f)] text-sm rounded-lg border-none focus:ring-2 focus:ring-[color:var(--c-0071e3)] focus:bg-[color:var(--surface)] outline-none transition-all"
                       />
                     </FormControl>
-                    <FormMessage className="text-[#C0392B] text-xs" />
+                    <FormMessage className="text-[color:var(--c-c0392b)] text-xs" />
                   </FormItem>
                 )}
               />
@@ -125,15 +125,15 @@ export default function InstrumentForm() {
                 name="keyingiQiyoslov"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-medium text-[#6E6E73] uppercase tracking-wide">Keyingi qiyoslov sanasi</FormLabel>
+                    <FormLabel className="text-xs font-medium text-[color:var(--c-6e6e73)] uppercase tracking-wide">Keyingi qiyoslov sanasi</FormLabel>
                     <FormControl>
                       <input 
                         type="date" 
                         {...field} 
-                        className="w-full px-4 py-2 bg-[#F5F5F7] text-[#1D1D1F] text-sm rounded-lg border-none focus:ring-2 focus:ring-[#0071E3] focus:bg-white outline-none transition-all"
+                        className="w-full px-4 py-2 bg-[color:var(--c-f5f5f7)] text-[color:var(--c-1d1d1f)] text-sm rounded-lg border-none focus:ring-2 focus:ring-[color:var(--c-0071e3)] focus:bg-[color:var(--surface)] outline-none transition-all"
                       />
                     </FormControl>
-                    <FormMessage className="text-[#C0392B] text-xs" />
+                    <FormMessage className="text-[color:var(--c-c0392b)] text-xs" />
                   </FormItem>
                 )}
               />
@@ -144,31 +144,31 @@ export default function InstrumentForm() {
               name="izoh"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs font-medium text-[#6E6E73] uppercase tracking-wide">Izoh (ixtiyoriy)</FormLabel>
+                  <FormLabel className="text-xs font-medium text-[color:var(--c-6e6e73)] uppercase tracking-wide">Izoh (ixtiyoriy)</FormLabel>
                   <FormControl>
                     <textarea 
                       placeholder="Qo'shimcha ma'lumotlar..." 
-                      className="w-full px-4 py-3 bg-[#F5F5F7] text-[#1D1D1F] text-sm rounded-lg border-none resize-none h-24 focus:ring-2 focus:ring-[#0071E3] focus:bg-white outline-none transition-all" 
+                      className="w-full px-4 py-3 bg-[color:var(--c-f5f5f7)] text-[color:var(--c-1d1d1f)] text-sm rounded-lg border-none resize-none h-24 focus:ring-2 focus:ring-[color:var(--c-0071e3)] focus:bg-[color:var(--surface)] outline-none transition-all" 
                       {...field} 
                     />
                   </FormControl>
-                  <FormMessage className="text-[#C0392B] text-xs" />
+                  <FormMessage className="text-[color:var(--c-c0392b)] text-xs" />
                 </FormItem>
               )}
             />
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-[#E5E5EA]">
+            <div className="flex justify-end gap-3 pt-4 border-t border-[color:var(--c-e5e5ea)]">
               <button 
                 type="button" 
                 onClick={() => setLocation("/")}
-                className="px-4 py-2 bg-white border border-[#E5E5EA] text-[#1D1D1F] rounded-lg text-sm font-medium hover:bg-[#F5F5F7] transition-colors"
+                className="px-4 py-2 bg-[color:var(--surface)] border border-[color:var(--c-e5e5ea)] text-[color:var(--c-1d1d1f)] rounded-lg text-sm font-medium hover:bg-[color:var(--c-f5f5f7)] transition-colors"
               >
                 Bekor qilish
               </button>
               <button 
                 type="submit" 
                 disabled={createInstrument.isPending}
-                className="flex items-center gap-2 px-4 py-2 bg-[#0071E3] text-white rounded-lg text-sm font-medium hover:bg-[#0071E3]/90 transition-colors disabled:opacity-50"
+                className="flex items-center gap-2 px-4 py-2 bg-[color:var(--c-0071e3)] text-white rounded-lg text-sm font-medium hover:bg-[color:var(--c-0071e3)]/90 transition-colors disabled:opacity-50"
               >
                 {createInstrument.isPending ? "Saqlanmoqda..." : (
                   <>
