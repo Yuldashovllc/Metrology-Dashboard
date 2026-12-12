@@ -21,10 +21,13 @@ import type {
 
 import type {
   CalibrationHistory,
+  CalibrationPlan,
+  GetCalibrationPlanParams,
   HealthStatus,
   Instrument,
   InstrumentInput,
   InstrumentPage,
+  InstrumentStatistics,
   InstrumentSummary,
   InstrumentUpdate,
   ListInstrumentsPageParams,
@@ -504,6 +507,169 @@ export function useGetInstrumentSummary<TData = Awaited<ReturnType<typeof getIns
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetInstrumentSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetInstrumentStatisticsUrl = () => {
+
+
+
+
+  return `/api/instruments/statistics`
+}
+
+/**
+ * Status counts, instruments added per month (last 12 months) and the 10 nearest due or overdue instruments, computed in the database.
+ * @summary Counts for the statistics page
+ */
+export const getInstrumentStatistics = async ( options?: RequestInit): Promise<InstrumentStatistics> => {
+
+  return customFetch<InstrumentStatistics>(getGetInstrumentStatisticsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetInstrumentStatisticsQueryKey = () => {
+    return [
+    `/api/instruments/statistics`
+    ] as const;
+    }
+
+
+export const getGetInstrumentStatisticsQueryOptions = <TData = Awaited<ReturnType<typeof getInstrumentStatistics>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInstrumentStatistics>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetInstrumentStatisticsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInstrumentStatistics>>> = ({ signal }) => getInstrumentStatistics({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInstrumentStatistics>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetInstrumentStatisticsQueryResult = NonNullable<Awaited<ReturnType<typeof getInstrumentStatistics>>>
+export type GetInstrumentStatisticsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Counts for the statistics page
+ */
+
+export function useGetInstrumentStatistics<TData = Awaited<ReturnType<typeof getInstrumentStatistics>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInstrumentStatistics>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetInstrumentStatisticsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetCalibrationPlanUrl = (params?: GetCalibrationPlanParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/instruments/plan?${stringifiedParams}` : `/api/instruments/plan`
+}
+
+/**
+ * Overdue instruments and those due before the end of the 12th month from now (not in conservation), plus the count due later.
+ * @summary Calibration plan for the next 12 months
+ */
+export const getCalibrationPlan = async (params?: GetCalibrationPlanParams, options?: RequestInit): Promise<CalibrationPlan> => {
+
+  return customFetch<CalibrationPlan>(getGetCalibrationPlanUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCalibrationPlanQueryKey = (params?: GetCalibrationPlanParams,) => {
+    return [
+    `/api/instruments/plan`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetCalibrationPlanQueryOptions = <TData = Awaited<ReturnType<typeof getCalibrationPlan>>, TError = ErrorType<unknown>>(params?: GetCalibrationPlanParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCalibrationPlan>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCalibrationPlanQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCalibrationPlan>>> = ({ signal }) => getCalibrationPlan(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCalibrationPlan>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCalibrationPlanQueryResult = NonNullable<Awaited<ReturnType<typeof getCalibrationPlan>>>
+export type GetCalibrationPlanQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Calibration plan for the next 12 months
+ */
+
+export function useGetCalibrationPlan<TData = Awaited<ReturnType<typeof getCalibrationPlan>>, TError = ErrorType<unknown>>(
+ params?: GetCalibrationPlanParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCalibrationPlan>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCalibrationPlanQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

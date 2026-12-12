@@ -148,6 +148,77 @@ export const GetInstrumentSummaryResponse = zod.object({
 
 
 /**
+ * Status counts, instruments added per month (last 12 months) and the 10 nearest due or overdue instruments, computed in the database.
+ * @summary Counts for the statistics page
+ */
+export const GetInstrumentStatisticsResponse = zod.object({
+  "total": zod.number(),
+  "active": zod.number(),
+  "dueSoon": zod.number(),
+  "overdue": zod.number(),
+  "konservatsiya": zod.number(),
+  "createdByMonth": zod.array(zod.object({
+  "month": zod.string().describe('YYYY-MM'),
+  "count": zod.number()
+})),
+  "upcoming": zod.array(zod.object({
+  "id": zod.number(),
+  "nomi": zod.string().describe('Instrument name'),
+  "zavodRaqami": zod.string().describe('Factory\/serial number'),
+  "keyingiQiyoslov": zod.string().describe('Next calibration date (ISO date string)'),
+  "sex": zod.string().describe('Workshop\/section name'),
+  "status": zod.enum(['active', 'due_soon', 'overdue', 'konservatsiya']),
+  "qolganKun": zod.number().describe('Days remaining until next calibration (negative if overdue)'),
+  "izoh": zod.string().nullish().describe('Notes\/remarks'),
+  "turi": zod.string().nullish().describe('Instrument type (manometr, termometr, ...)'),
+  "diapazon": zod.string().nullish().describe('Measuring range, free text (e.g. 0-1.6 MPa)'),
+  "aniqlikSinfi": zod.string().nullish().describe('Accuracy class or permissible error, free text'),
+  "oxirgiQiyoslov": zod.string().nullish().describe('Last verification date (YYYY-MM-DD)'),
+  "mpiOy": zod.number().nullish().describe('Verification interval in months'),
+  "guvohnomaRaqami": zod.string().nullish().describe('Verification certificate number'),
+  "tashkilot": zod.string().nullish().describe('Organization that performed the verification'),
+  "holat": zod.enum(['ishlatilmoqda', 'tamirda', 'konservatsiyada', 'hisobdan_chiqarilgan']).describe('Instrument state; written-off instruments are hidden from lists'),
+  "hisobdanChiqarilganAt": zod.string().nullish().describe('When the instrument was written off (null if in use)'),
+  "createdAt": zod.string().describe('Record creation timestamp')
+}))
+})
+
+
+/**
+ * Overdue instruments and those due before the end of the 12th month from now (not in conservation), plus the count due later.
+ * @summary Calibration plan for the next 12 months
+ */
+export const GetCalibrationPlanQueryParams = zod.object({
+  "sex": zod.coerce.string().optional().describe('Workshop\/section filter')
+})
+
+export const GetCalibrationPlanResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.number(),
+  "nomi": zod.string().describe('Instrument name'),
+  "zavodRaqami": zod.string().describe('Factory\/serial number'),
+  "keyingiQiyoslov": zod.string().describe('Next calibration date (ISO date string)'),
+  "sex": zod.string().describe('Workshop\/section name'),
+  "status": zod.enum(['active', 'due_soon', 'overdue', 'konservatsiya']),
+  "qolganKun": zod.number().describe('Days remaining until next calibration (negative if overdue)'),
+  "izoh": zod.string().nullish().describe('Notes\/remarks'),
+  "turi": zod.string().nullish().describe('Instrument type (manometr, termometr, ...)'),
+  "diapazon": zod.string().nullish().describe('Measuring range, free text (e.g. 0-1.6 MPa)'),
+  "aniqlikSinfi": zod.string().nullish().describe('Accuracy class or permissible error, free text'),
+  "oxirgiQiyoslov": zod.string().nullish().describe('Last verification date (YYYY-MM-DD)'),
+  "mpiOy": zod.number().nullish().describe('Verification interval in months'),
+  "guvohnomaRaqami": zod.string().nullish().describe('Verification certificate number'),
+  "tashkilot": zod.string().nullish().describe('Organization that performed the verification'),
+  "holat": zod.enum(['ishlatilmoqda', 'tamirda', 'konservatsiyada', 'hisobdan_chiqarilgan']).describe('Instrument state; written-off instruments are hidden from lists'),
+  "hisobdanChiqarilganAt": zod.string().nullish().describe('When the instrument was written off (null if in use)'),
+  "createdAt": zod.string().describe('Record creation timestamp')
+})),
+  "later": zod.number().describe('Instruments due after the 12-month window'),
+  "sexes": zod.array(zod.string()).describe('All workshop names that occur among active instruments')
+})
+
+
+/**
  * @summary List written-off instruments
  */
 export const ListArchivedInstrumentsResponseItem = zod.object({

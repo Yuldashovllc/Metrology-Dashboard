@@ -94,8 +94,14 @@ A factory metrology control system for tracking instrument calibration deadlines
 
 ## Tezlik: filtrlar bazada, sahifalab ko'rsatish
 - Ro'yxat filtrlari (holat, sex, qidiruv) `artifacts/api-server/src/lib/instrument-query.ts` da SQL sharti sifatida yoziladi. Holat qoidasi `lib/status.ts` dagi `computeStatus` bilan bir xil bo'lishi shart: birini o'zgartirsangiz, ikkinchisini ham o'zgartiring.
-- Boshqaruv paneli `GET /api/instruments/page` dan 50 tadan oladi (`limit` 1–200, `offset`), muddati eng yaqini birinchi. `GET /api/instruments` to'liq ro'yxat sifatida qoladi (statistika, reja, hisobot uchun).
+- Boshqaruv paneli `GET /api/instruments/page` dan 50 tadan oladi (`limit` 1–200, `offset`), muddati eng yaqini birinchi. `GET /api/instruments` to'liq ro'yxat sifatida qoladi (chop etiladigan hisobot va sex sahifasi uchun). Statistika `GET /api/instruments/statistics` dan (sonlar, oylar bo'yicha qo'shilganlar, eng yaqin 10 ta), reja `GET /api/instruments/plan?sex=` dan (muddati o'tgan + 12 oy, konservatsiyasiz, keyinroqlar soni va sexlar ro'yxati) oladi.
 - Umumiy sonlar, sexlar va xabarnoma sonlari bazada `count(*) filter (...)` bilan hisoblanadi.
 - Qidiruv kirill harflarini `translate()` bilan kichraytiradi, chunki baza tili "C" bo'lsa `lower()` kirillni o'zgartirmaydi.
 - Indekslar: `instruments(holat, keyingi_qiyoslov)`, `instruments(sex)`, `calibration_history(instrument_id)`. Birlashtirilgandan keyin `post-merge.sh` ularni o'zi qo'shadi.
 - Asbob o'zgarganda frontendda `refreshInstruments(queryClient)` chaqiriladi: u `/api/instruments...` bilan boshlanadigan hamma so'rovlarni yangilaydi.
+
+## Ishonchlilik: tranzaksiyalar, takror qulfi, xatolar
+- Import 1 000 qatordan qismlab yoziladi (PostgreSQL bitta so'rovda 65 535 tadan ortiq parametr olmaydi; bir qatorda 13 maydon). Butun import bitta tranzaksiyada: xato bo'lsa, fayldan hech narsa saqlanmaydi. 15 000 qatorli fayl sinovda ~3 soniyada o'tdi.
+- Takror asbob (nom + zavod raqami, katta-kichik harf va chetdagi bo'shliqsiz) tekshiruvi va yozish `lib/takror.ts` dagi `takrorQulfi()` ostida bajariladi (`pg_advisory_xact_lock`). Qo'lda qo'shish, nom/raqamni o'zgartirish va import shu qulfni ishlatadi, shuning uchun bir vaqtdagi ikki so'rov bir xil asbobni ikki marta yoza olmaydi. Bazada unique indeks qo'yilmadi: eski takror yozuvlar bo'lsa, `db push` to'xtab qolardi.
+- Tahrirlash (PATCH) tarix yozuvlari va yangilashni bitta tranzaksiyada bajaradi, qator `FOR UPDATE` bilan qulflanadi.
+- `/api` dagi kutilmagan xato JSON bilan qaytadi (`{ error }`), tafsilot faqat server jurnaliga yoziladi. Buzuq JSON 400, 10 MB dan katta fayl 413, noma'lum API manzili 404.

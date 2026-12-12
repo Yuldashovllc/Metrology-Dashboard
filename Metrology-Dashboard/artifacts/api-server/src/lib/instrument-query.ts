@@ -18,7 +18,7 @@ export function addDays(ymd: string, days: number): string {
 export const KATTA_KIRILL = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯЎҚҒҲӘӨҮҰҢҺІ";
 export const KICHIK_KIRILL = "абвгдеёжзийклмнопрстуфхцчшщъыьэюяўқғҳәөүұңһі";
 
-function kichik(col: SQLWrapper) {
+export function kichik(col: SQLWrapper) {
   return sql`lower(translate(${col}, ${KATTA_KIRILL}, ${KICHIK_KIRILL}))`;
 }
 

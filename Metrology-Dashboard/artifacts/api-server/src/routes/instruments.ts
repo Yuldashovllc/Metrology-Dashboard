@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gte, lt, ne, or, sql } from "drizzle-orm";
 import ExcelJS from "exceljs";
 import {
   db,
@@ -9,14 +9,17 @@ import {
   isRasmiySex,
   HOLAT_HISOBDAN_CHIQARILGAN,
   HOLAT_ISHLATILMOQDA,
+  HOLAT_KONSERVATSIYADA,
 } from "@workspace/db";
 import { getUser } from "../lib/auth";
-import { computeStatus, todayInTz } from "../lib/status";
+import { APP_TIMEZONE, computeStatus, todayInTz } from "../lib/status";
 import { filtrSharti, holatSanoqlari, TARTIB } from "../lib/instrument-query";
+import { findDuplicate, takrorQulfi } from "../lib/takror";
 import { addSheet, workbookBuffer } from "../lib/excel";
 import {
   ListInstrumentsQueryParams,
   ListInstrumentsPageQueryParams,
+  GetCalibrationPlanQueryParams,
   CreateInstrumentBody,
   GetInstrumentParams,
   UpdateInstrumentParams,
@@ -27,21 +30,6 @@ import {
 const router: IRouter = Router();
 
 const SEX_XATO = "Sex ro'yxatdagi sexlardan biri bo'lishi kerak.";
-
-// Bir xil nom va zavod raqamli asbob (katta-kichik harf va bo'shliqlar hisobga olinmaydi).
-export async function findDuplicate(nomi: string, zavodRaqami: string) {
-  const [row] = await db
-    .select({ id: instrumentsTable.id, holat: instrumentsTable.holat })
-    .from(instrumentsTable)
-    .where(
-      and(
-        sql`lower(trim(${instrumentsTable.nomi})) = ${nomi.trim().toLowerCase()}`,
-        sql`lower(trim(${instrumentsTable.zavodRaqami})) = ${zavodRaqami.trim().toLowerCase()}`,
-      ),
-    )
-    .limit(1);
-  return row ?? null;
-}
 
 const MATN_MAYDONLAR = ["turi", "diapazon", "aniqlikSinfi", "guvohnomaRaqami", "tashkilot"] as const;
 type KartaKirish = {
@@ -224,6 +212,78 @@ router.get("/instruments/summary", async (_req, res): Promise<void> => {
   res.json(counts);
 });
 
+// "YYYY-MM" oyiga n oy qo'shish.
+function oyQosh(oy: string, n: number): string {
+  const [y, m] = oy.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + n, 1));
+  return d.toISOString().slice(0, 7);
+}
+
+// Statistika sahifasi uchun: hamma hisob bazada, butun ro'yxat yuborilmaydi.
+router.get("/instruments/statistics", async (_req, res): Promise<void> => {
+  const today = todayInTz();
+  const joriyOy = today.slice(0, 7);
+  const birinchiOy = oyQosh(joriyOy, -11);
+  const oyIfoda = sql<string>`to_char(${instrumentsTable.createdAt} at time zone ${APP_TIMEZONE}, 'YYYY-MM')`;
+
+  const [[sanoq], oylar, yaqin] = await Promise.all([
+    db
+      .select({
+        ...holatSanoqlari(today),
+        konservatsiya: sql<number>`(count(*) filter (where ${instrumentsTable.holat} = ${HOLAT_KONSERVATSIYADA}))::int`,
+      })
+      .from(instrumentsTable)
+      .where(filtrSharti({}, today)),
+    db
+      .select({ month: oyIfoda, count: sql<number>`count(*)::int` })
+      .from(instrumentsTable)
+      .where(and(filtrSharti({}, today), sql`${oyIfoda} >= ${birinchiOy}`))
+      // "1" — birinchi ustun (oy). Ifodani qayta yozsak, vaqt mintaqasi boshqa
+      // parametr bo'lib ketadi va PostgreSQL ularni bir xil deb tanimaydi.
+      .groupBy(sql`1`),
+    db
+      .select()
+      .from(instrumentsTable)
+      .where(or(filtrSharti({ status: "overdue" }, today), filtrSharti({ status: "due_soon" }, today)))
+      .orderBy(...TARTIB)
+      .limit(10),
+  ]);
+
+  const oyXarita = new Map(oylar.map((r) => [r.month, r.count]));
+  const createdByMonth = Array.from({ length: 12 }, (_, i) => {
+    const month = oyQosh(birinchiOy, i);
+    return { month, count: oyXarita.get(month) ?? 0 };
+  });
+
+  res.json({ ...sanoq, createdByMonth, upcoming: yaqin.map(formatInstrument) });
+});
+
+// 12 oylik qiyoslash rejasi: muddati o'tganlar va shu oydan boshlab 12 oy ichidagilar.
+// Konservatsiyadagi asbob rejaga kirmaydi (davriy qiyoslanmaydi).
+router.get("/instruments/plan", async (req, res): Promise<void> => {
+  const query = GetCalibrationPlanQueryParams.safeParse(req.query);
+  if (!query.success) {
+    res.status(400).json({ error: query.error.message });
+    return;
+  }
+  const today = todayInTz();
+  const oxiri = `${oyQosh(today.slice(0, 7), 12)}-01`;
+  const asos = and(filtrSharti({ sex: query.data.sex }, today), ne(instrumentsTable.holat, HOLAT_KONSERVATSIYADA));
+  const k = instrumentsTable.keyingiQiyoslov;
+
+  const [items, [{ later }], sexlar] = await Promise.all([
+    db.select().from(instrumentsTable).where(and(asos, lt(k, oxiri))).orderBy(...TARTIB),
+    db.select({ later: sql<number>`count(*)::int` }).from(instrumentsTable).where(and(asos, gte(k, oxiri))),
+    db.selectDistinct({ sex: instrumentsTable.sex }).from(instrumentsTable).where(filtrSharti({}, today)),
+  ]);
+
+  res.json({
+    items: items.map(formatInstrument),
+    later,
+    sexes: sexlar.map((r) => r.sex).sort((a, b) => a.localeCompare(b)),
+  });
+});
+
 // Hisobdan chiqarilgan asboblar.
 router.get("/instruments/archive", async (_req, res): Promise<void> => {
   const rows = await db
@@ -275,17 +335,6 @@ router.post("/instruments", async (req, res): Promise<void> => {
     res.status(400).json({ error: SEX_XATO });
     return;
   }
-  const dup = await findDuplicate(parsed.data.nomi, parsed.data.zavodRaqami);
-  if (dup) {
-    res.status(409).json({
-      error:
-        dup.holat === HOLAT_HISOBDAN_CHIQARILGAN
-          ? `Bu nom va zavod raqamli asbob hisobdan chiqarilganlar ro'yxatida bor (ID ${dup.id}). Uni qayta tiklang.`
-          : `Bu nom va zavod raqamli asbob allaqachon bor (ID ${dup.id}).`,
-    });
-    return;
-  }
-
   const karta = kartaMaydonlari(parsed.data);
   if ("error" in karta) {
     res.status(400).json({ error: karta.error });
@@ -300,20 +349,38 @@ router.post("/instruments", async (req, res): Promise<void> => {
     return;
   }
 
-  const [row] = await db
-    .insert(instrumentsTable)
-    .values({
-      nomi: parsed.data.nomi,
-      zavodRaqami: parsed.data.zavodRaqami,
-      keyingiQiyoslov: parsed.data.keyingiQiyoslov,
-      sex: parsed.data.sex,
-      izoh: parsed.data.izoh ?? null,
-      ...karta.values,
-      holat: parsed.data.holat ?? HOLAT_ISHLATILMOQDA,
-    })
-    .returning();
+  // Tekshiruv va yozish bitta qulf ostida: ikki kishi bir vaqtda bir xil asbobni qo'sha olmaydi.
+  const natija = await db.transaction(async (tx) => {
+    await takrorQulfi(tx);
+    const dup = await findDuplicate(parsed.data.nomi, parsed.data.zavodRaqami, tx);
+    if (dup) return { dup, row: null };
+    const [row] = await tx
+      .insert(instrumentsTable)
+      .values({
+        nomi: parsed.data.nomi,
+        zavodRaqami: parsed.data.zavodRaqami,
+        keyingiQiyoslov: parsed.data.keyingiQiyoslov,
+        sex: parsed.data.sex,
+        izoh: parsed.data.izoh ?? null,
+        ...karta.values,
+        holat: parsed.data.holat ?? HOLAT_ISHLATILMOQDA,
+      })
+      .returning();
+    return { dup: null, row };
+  });
 
-  res.status(201).json(formatInstrument(row));
+  const { dup } = natija;
+  if (dup) {
+    res.status(409).json({
+      error:
+        dup.holat === HOLAT_HISOBDAN_CHIQARILGAN
+          ? `Bu nom va zavod raqamli asbob hisobdan chiqarilganlar ro'yxatida bor (ID ${dup.id}). Uni qayta tiklang.`
+          : `Bu nom va zavod raqamli asbob allaqachon bor (ID ${dup.id}).`,
+    });
+    return;
+  }
+
+  res.status(201).json(formatInstrument(natija.row!));
 });
 
 router.get("/instruments/:id", async (req, res): Promise<void> => {
@@ -385,91 +452,91 @@ router.patch("/instruments/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const [existing] = await db
-    .select()
-    .from(instrumentsTable)
-    .where(eq(instrumentsTable.id, params.data.id));
+  // Tekshiruvlar, tarix yozuvlari va yangilash bitta tranzaksiyada: biror qadam
+  // xato bersa, hech narsa yozilmaydi (tarixda yetim yozuv qolmaydi). Qator
+  // FOR UPDATE bilan qulflanadi, shuning uchun ikki kishi bir vaqtda tahrirlasa,
+  // ikkinchisi birinchisining natijasini ko'radi.
+  const natija = await db.transaction(async (tx): Promise<{ status: number; body: unknown }> => {
+    const [existing] = await tx
+      .select()
+      .from(instrumentsTable)
+      .where(eq(instrumentsTable.id, params.data.id))
+      .for("update");
 
-  if (!existing) {
-    res.status(404).json({ error: "Instrument not found" });
-    return;
-  }
+    if (!existing) return { status: 404, body: { error: "Instrument not found" } };
 
-  if (existing.holat === HOLAT_HISOBDAN_CHIQARILGAN) {
-    res.status(409).json({ error: "Asbob hisobdan chiqarilgan. Tahrirlashdan oldin uni qayta tiklang." });
-    return;
-  }
-
-  const yangiNomi = parsed.data.nomi ?? existing.nomi;
-  const yangiRaqam = parsed.data.zavodRaqami ?? existing.zavodRaqami;
-  if (yangiNomi !== existing.nomi || yangiRaqam !== existing.zavodRaqami) {
-    const dup = await findDuplicate(yangiNomi, yangiRaqam);
-    if (dup && dup.id !== existing.id) {
-      res.status(409).json({ error: `Bu nom va zavod raqamli boshqa asbob bor (ID ${dup.id}).` });
-      return;
+    if (existing.holat === HOLAT_HISOBDAN_CHIQARILGAN) {
+      return { status: 409, body: { error: "Asbob hisobdan chiqarilgan. Tahrirlashdan oldin uni qayta tiklang." } };
     }
-  }
 
-  // Eski nomli asbobni boshqa maydonlari uchun saqlash mumkin; sex faqat ro'yxatdagisiga o'zgaradi.
-  if (parsed.data.sex !== undefined && parsed.data.sex !== existing.sex && !isRasmiySex(parsed.data.sex)) {
-    res.status(400).json({ error: SEX_XATO });
-    return;
-  }
+    const yangiNomi = parsed.data.nomi ?? existing.nomi;
+    const yangiRaqam = parsed.data.zavodRaqami ?? existing.zavodRaqami;
+    if (yangiNomi !== existing.nomi || yangiRaqam !== existing.zavodRaqami) {
+      await takrorQulfi(tx);
+      const dup = await findDuplicate(yangiNomi, yangiRaqam, tx);
+      if (dup && dup.id !== existing.id) {
+        return { status: 409, body: { error: `Bu nom va zavod raqamli boshqa asbob bor (ID ${dup.id}).` } };
+      }
+    }
 
-  const karta = kartaMaydonlari(parsed.data);
-  if ("error" in karta) {
-    res.status(400).json({ error: karta.error });
-    return;
-  }
-  if (parsed.data.keyingiQiyoslov !== undefined && !isYmd(parsed.data.keyingiQiyoslov)) {
-    res.status(400).json({ error: "Keyingi qiyoslov sanasi YYYY-MM-DD formatida bo'lishi kerak." });
-    return;
-  }
-  const oxirgi = karta.values.oxirgiQiyoslov !== undefined ? karta.values.oxirgiQiyoslov : existing.oxirgiQiyoslov;
-  const keyingi = parsed.data.keyingiQiyoslov ?? existing.keyingiQiyoslov;
-  if (oxirgi && oxirgi >= keyingi) {
-    res.status(400).json({ error: "Keyingi qiyoslov sanasi oxirgi qiyoslash sanasidan keyin bo'lishi kerak." });
-    return;
-  }
+    // Eski nomli asbobni boshqa maydonlari uchun saqlash mumkin; sex faqat ro'yxatdagisiga o'zgaradi.
+    if (parsed.data.sex !== undefined && parsed.data.sex !== existing.sex && !isRasmiySex(parsed.data.sex)) {
+      return { status: 400, body: { error: SEX_XATO } };
+    }
 
-  const updateData: Partial<typeof instrumentsTable.$inferInsert> = { ...karta.values };
-  if (parsed.data.holat !== undefined) updateData.holat = parsed.data.holat;
-  if (parsed.data.nomi !== undefined) updateData.nomi = parsed.data.nomi;
-  if (parsed.data.zavodRaqami !== undefined) updateData.zavodRaqami = parsed.data.zavodRaqami;
-  if (parsed.data.keyingiQiyoslov !== undefined) updateData.keyingiQiyoslov = parsed.data.keyingiQiyoslov;
-  if (parsed.data.sex !== undefined) updateData.sex = parsed.data.sex;
-  if (parsed.data.izoh !== undefined) updateData.izoh = parsed.data.izoh;
+    const karta = kartaMaydonlari(parsed.data);
+    if ("error" in karta) return { status: 400, body: { error: karta.error } };
+    if (parsed.data.keyingiQiyoslov !== undefined && !isYmd(parsed.data.keyingiQiyoslov)) {
+      return { status: 400, body: { error: "Keyingi qiyoslov sanasi YYYY-MM-DD formatida bo'lishi kerak." } };
+    }
+    const oxirgi = karta.values.oxirgiQiyoslov !== undefined ? karta.values.oxirgiQiyoslov : existing.oxirgiQiyoslov;
+    const keyingi = parsed.data.keyingiQiyoslov ?? existing.keyingiQiyoslov;
+    if (oxirgi && oxirgi >= keyingi) {
+      return { status: 400, body: { error: "Keyingi qiyoslov sanasi oxirgi qiyoslash sanasidan keyin bo'lishi kerak." } };
+    }
 
-  if (
-    parsed.data.keyingiQiyoslov !== undefined &&
-    parsed.data.keyingiQiyoslov !== existing.keyingiQiyoslov
-  ) {
-    await db.insert(calibrationHistoryTable).values({
-      instrumentId: params.data.id,
-      eskiSana: existing.keyingiQiyoslov,
-      yangiSana: parsed.data.keyingiQiyoslov,
-      izoh: karta.values.guvohnomaRaqami ? `Guvohnoma: ${karta.values.guvohnomaRaqami}` : null,
-      changedBy: getUser(res)?.username ?? null,
-    });
-  }
+    const updateData: Partial<typeof instrumentsTable.$inferInsert> = { ...karta.values };
+    if (parsed.data.holat !== undefined) updateData.holat = parsed.data.holat;
+    if (parsed.data.nomi !== undefined) updateData.nomi = parsed.data.nomi;
+    if (parsed.data.zavodRaqami !== undefined) updateData.zavodRaqami = parsed.data.zavodRaqami;
+    if (parsed.data.keyingiQiyoslov !== undefined) updateData.keyingiQiyoslov = parsed.data.keyingiQiyoslov;
+    if (parsed.data.sex !== undefined) updateData.sex = parsed.data.sex;
+    if (parsed.data.izoh !== undefined) updateData.izoh = parsed.data.izoh;
 
-  if (parsed.data.holat !== undefined && parsed.data.holat !== existing.holat) {
-    await db.insert(calibrationHistoryTable).values({
-      instrumentId: params.data.id,
-      eskiSana: keyingi,
-      yangiSana: keyingi,
-      izoh: `Holat: ${HOLAT_NOMI[existing.holat] ?? existing.holat} → ${HOLAT_NOMI[parsed.data.holat]}`,
-      changedBy: getUser(res)?.username ?? null,
-    });
-  }
+    const changedBy = getUser(res)?.username ?? null;
+    if (
+      parsed.data.keyingiQiyoslov !== undefined &&
+      parsed.data.keyingiQiyoslov !== existing.keyingiQiyoslov
+    ) {
+      await tx.insert(calibrationHistoryTable).values({
+        instrumentId: params.data.id,
+        eskiSana: existing.keyingiQiyoslov,
+        yangiSana: parsed.data.keyingiQiyoslov,
+        izoh: karta.values.guvohnomaRaqami ? `Guvohnoma: ${karta.values.guvohnomaRaqami}` : null,
+        changedBy,
+      });
+    }
 
-  const [row] = await db
-    .update(instrumentsTable)
-    .set(updateData)
-    .where(eq(instrumentsTable.id, params.data.id))
-    .returning();
+    if (parsed.data.holat !== undefined && parsed.data.holat !== existing.holat) {
+      await tx.insert(calibrationHistoryTable).values({
+        instrumentId: params.data.id,
+        eskiSana: keyingi,
+        yangiSana: keyingi,
+        izoh: `Holat: ${HOLAT_NOMI[existing.holat] ?? existing.holat} → ${HOLAT_NOMI[parsed.data.holat]}`,
+        changedBy,
+      });
+    }
 
-  res.json(formatInstrument(row));
+    const [row] = await tx
+      .update(instrumentsTable)
+      .set(updateData)
+      .where(eq(instrumentsTable.id, params.data.id))
+      .returning();
+
+    return { status: 200, body: formatInstrument(row) };
+  });
+
+  res.status(natija.status).json(natija.body);
 });
 
 // O'chirish o'rniga hisobdan chiqarish: asbob ro'yxatlardan yo'qoladi, tarixi saqlanadi.

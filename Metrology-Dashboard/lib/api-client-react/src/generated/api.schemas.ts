@@ -258,6 +258,30 @@ export interface InstrumentPage {
   offset: number;
 }
 
+export interface MonthCount {
+  /** YYYY-MM */
+  month: string;
+  count: number;
+}
+
+export interface InstrumentStatistics {
+  total: number;
+  active: number;
+  dueSoon: number;
+  overdue: number;
+  konservatsiya: number;
+  createdByMonth: MonthCount[];
+  upcoming: Instrument[];
+}
+
+export interface CalibrationPlan {
+  items: Instrument[];
+  /** Instruments due after the 12-month window */
+  later: number;
+  /** All workshop names that occur among active instruments */
+  sexes: string[];
+}
+
 export interface InstrumentSummary {
   total: number;
   active: number;
@@ -311,4 +335,11 @@ export const ListInstrumentsPageStatus = {
   overdue: 'overdue',
   konservatsiya: 'konservatsiya',
 } as const;
+
+export type GetCalibrationPlanParams = {
+/**
+ * Workshop/section filter
+ */
+sex?: string;
+};
 

@@ -1,4 +1,5 @@
-import express, { type Express } from "express";
+import express, { type Express, type ErrorRequestHandler } from "express";
+import multer from "multer";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import pinoHttp from "pino-http";
@@ -43,5 +44,42 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);
+// Noma'lum API manzili ham JSON javob oladi (HTML emas).
+app.use("/api", (_req, res) => {
+  res.status(404).json({ error: "Bunday API manzili yo'q." });
+});
+
+// Kutilmagan xatolar ham JSON ko'rinishida qaytadi (Express odatda HTML sahifa
+// yuboradi, unda esa SQL so'rovi va fayl yo'llari ko'rinib qoladi). 5xx xatoning
+// tafsiloti faqat server jurnaliga yoziladi, foydalanuvchiga umumiy matn boradi.
+const xatoIshlovchi: ErrorRequestHandler = (err, req, res, next) => {
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+  if (err instanceof multer.MulterError) {
+    const xabar =
+      err.code === "LIMIT_FILE_SIZE"
+        ? "Fayl juda katta (ko'pi bilan 10 MB)."
+        : "Fayl yuklashda xatolik. Bitta .xlsx faylni \"file\" maydonida yuboring.";
+    res.status(err.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({ error: xabar });
+    return;
+  }
+  const holat = Number(err?.status ?? err?.statusCode);
+  if (Number.isInteger(holat) && holat >= 400 && holat < 500) {
+    // body-parser xatolari: buzuq JSON (400), juda katta so'rov (413) va h.k.
+    const xabar =
+      err?.type === "entity.parse.failed"
+        ? "So'rov tanasi noto'g'ri JSON."
+        : holat === 413
+          ? "So'rov juda katta."
+          : "So'rov noto'g'ri.";
+    res.status(holat).json({ error: xabar });
+    return;
+  }
+  (req.log ?? logger).error({ err }, "Kutilmagan server xatosi");
+  res.status(500).json({ error: "Serverda kutilmagan xatolik. Birozdan keyin qayta urinib ko'ring yoki administratorga xabar bering." });
+};
+app.use(xatoIshlovchi);
 
 export default app;
