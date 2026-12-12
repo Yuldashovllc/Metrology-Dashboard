@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+.git
+.github
+.local
+.cache
+.env
+.env.*
+!.env.example
+zaxira
+*.log

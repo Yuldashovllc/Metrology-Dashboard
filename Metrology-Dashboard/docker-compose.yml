@@ -1,0 +1,47 @@
+# Metrologiya tizimini o'z kompyuteringizda ishlatish.
+# Qo'llanma: docs/kompyuterda-ishlatish.md
+#
+#   docker compose up -d --build   # yoqish (birinchi marta 5-10 daqiqa)
+#   docker compose down            # o'chirish (ma'lumotlar saqlanib qoladi)
+#
+# Parollar va sozlamalar .env faylida (.env.example dan nusxa oling).
+name: metrologiya
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-metrologiya}
+      POSTGRES_USER: ${POSTGRES_USER:-metrologiya}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env faylida POSTGRES_PASSWORD yozilmagan}
+    volumes:
+      # Baza ma'lumotlari shu nomli Docker hajmida (volume) saqlanadi:
+      # "docker compose down" ularni o'chirmaydi.
+      - db-data:/var/lib/postgresql/data
+      # Zaxira nusxalar (pg_dump) uchun loyiha ichidagi zaxira/ papkasi.
+      - ./zaxira:/zaxira
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    platform: linux/amd64
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-metrologiya}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-metrologiya}
+      PORT: "3000"
+    ports:
+      # Odatiy holatda sayt faqat shu kompyuterdan ochiladi (127.0.0.1).
+      # Hamkasblar tarmoqdan ochishi uchun .env da APP_BIND=0.0.0.0 qiling.
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"
+
+volumes:
+  db-data:

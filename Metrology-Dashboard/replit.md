@@ -112,3 +112,11 @@ A factory metrology control system for tracking instrument calibration deadlines
 - `api.test.ts` haqiqiy PostgreSQL bazasida ishlaydi: kirish va ruxsatlar, takror asboblar va qulf, tahrirlash tarixi va tranzaksiya, 6 000 qatorli import, statistika, reja, sahifalash, JSON xatolar. Buning uchun alohida bo'sh baza kerak: `TEST_DATABASE_URL=postgresql://.../metrologiya_test pnpm run test`. Avval shu bazada `DATABASE_URL=<o'sha manzil> pnpm --filter @workspace/db run push`.
 - Ehtiyot: API testlari bazadagi hamma jadvallarni tozalaydi. Shuning uchun baza nomida "test" bo'lmasa, testlar ishlamay to'xtaydi. Hech qachon ishchi bazaning manzilini bermang. `TEST_DATABASE_URL` berilmasa, API testlari o'tkazib yuboriladi.
 - GitHub Actions (`.github/workflows/ci.yml`, repo ildizida): har push va PR da paketlar, tiplar, ikkala build va testlar PostgreSQL 16 bilan tekshiriladi.
+
+## Kompyuterda ishlatish (Docker)
+- `Dockerfile` bitta obraz yig'adi: frontend (`vite build`) va API (`esbuild`). Konteynerda API server sayt sahifalarini ham beradi: `STATIC_DIR` o'zgaruvchisi bor bo'lsa `app.ts` shu papkani statik fayl sifatida beradi, noma'lum sahifa manzillariga `index.html` qaytaradi. Replit'da `STATIC_DIR` yo'q, u yerda xatti-harakat o'zgarmagan.
+- `docker-compose.yml`: `app` + `db` (postgres:17-alpine, `db-data` nomli hajm, `./zaxira` zaxira papkasi). Sayt odatda faqat `127.0.0.1:3000` da ochiladi (`APP_BIND`, `APP_PORT`).
+- `docker/start.sh` har ishga tushishda `drizzle-kit push` qiladi (post-merge.sh bilan bir xil), keyin serverni yoqadi.
+- Sozlamalar `.env` da (namuna: `.env.example`). `.env` va `zaxira/` gitga kirmaydi.
+- Obraz `linux/amd64`: lockfile faqat linux-x64 glibc uchun (pnpm-workspace.yaml overrides).
+- To'liq qo'llanma (o'rnatish, Replit'dan ko'chirish, zaxira): `docs/kompyuterda-ishlatish.md`.
