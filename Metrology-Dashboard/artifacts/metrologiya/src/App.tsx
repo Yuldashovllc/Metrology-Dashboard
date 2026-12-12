@@ -19,6 +19,7 @@ import LoginPage from "@/pages/login";
 import UsersPage from "@/pages/users";
 import RequestsPage from "@/pages/requests";
 import AboutPage from "@/pages/about";
+import PlanPage from "@/pages/plan";
 import { AuthProvider, useAuth } from "@/lib/auth";
 
 const queryClient = new QueryClient({
@@ -47,6 +48,7 @@ function Router() {
             <Route path="/import" component={ImportPage} />
             <Route path="/qr-scan" component={QrScan} />
             <Route path="/statistics" component={Statistics} />
+            <Route path="/plan" component={PlanPage} />
             <Route path="/users" component={UsersPage} />
             <Route path="/requests" component={RequestsPage} />
             <Route path="/about" component={AboutPage} />
