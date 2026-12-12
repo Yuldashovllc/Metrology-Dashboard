@@ -9,6 +9,8 @@ export const calibrationHistoryTable = pgTable("calibration_history", {
   eskiSana: date("eski_sana").notNull(),
   yangiSana: date("yangi_sana").notNull(),
   izoh: text("izoh"),
+  // Kim o'zgartirgan (login). Eski yozuvlarda bo'sh.
+  changedBy: text("changed_by"),
   changedAt: timestamp("changed_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

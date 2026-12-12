@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCreateInstrument, getListInstrumentsQueryKey, getGetInstrumentSummaryQueryKey } from "@workspace/api-client-react";
-import { instrumentSchema, type InstrumentFormValues } from "@/lib/utils";
+import { instrumentSchema, type InstrumentFormValues, apiErrorText } from "@/lib/utils";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Save } from "lucide-react";
@@ -37,7 +37,7 @@ export default function InstrumentForm() {
       onError: (error) => {
         toast({ 
           title: "Xatolik", 
-          description: "Saqlashda xatolik yuz berdi.", 
+          description: apiErrorText(error, "Saqlashda xatolik yuz berdi."), 
           variant: "destructive" 
         });
       }

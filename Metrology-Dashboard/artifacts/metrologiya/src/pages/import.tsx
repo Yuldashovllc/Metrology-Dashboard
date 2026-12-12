@@ -8,6 +8,7 @@ import { useSexlar } from "@/lib/sexlar";
 interface ImportResult {
   imported: number;
   skipped: number;
+  duplicates?: number;
   errors: string[];
 }
 
@@ -23,8 +24,8 @@ export default function ImportPage() {
   const [error, setError] = useState<string | null>(null);
 
   const handleFile = (f: File) => {
-    if (!f.name.match(/\.(xlsx|xls)$/i)) {
-      setError("Faqat .xlsx yoki .xls fayllari qabul qilinadi.");
+    if (!f.name.match(/\.xlsx$/i)) {
+      setError("Faqat .xlsx fayllari qabul qilinadi. Eski .xls faylni Excel'da .xlsx qilib saqlang.");
       return;
     }
     setFile(f);
@@ -140,7 +141,7 @@ export default function ImportPage() {
           <input
             ref={fileInputRef}
             type="file"
-            accept=".xlsx,.xls"
+            accept=".xlsx"
             className="hidden"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }}
           />
@@ -164,7 +165,7 @@ export default function ImportPage() {
               <Upload className="w-10 h-10 text-[color:var(--c-6e6e73)]" />
               <div>
                 <p className="text-sm font-semibold text-[color:var(--c-1d1d1f)]">Faylni bu yerga tashlang</p>
-                <p className="text-xs text-[color:var(--c-6e6e73)] mt-1">yoki bosing va tanlang — .xlsx, .xls</p>
+                <p className="text-xs text-[color:var(--c-6e6e73)] mt-1">yoki bosing va tanlang — .xlsx</p>
               </div>
             </div>
           )}
@@ -190,6 +191,7 @@ export default function ImportPage() {
               <div className="flex gap-4 mt-2">
                 <span className="text-xs font-semibold text-[color:var(--c-16a34a)]">{result.imported} ta qo'shildi</span>
                 {result.skipped > 0 && <span className="text-xs font-semibold text-[color:var(--c-b45309)]">{result.skipped} ta o'tkazib yuborildi</span>}
+                {(result.duplicates ?? 0) > 0 && <span className="text-xs font-semibold text-[color:var(--c-6e6e73)]">shundan {result.duplicates} tasi tizimda allaqachon bor</span>}
               </div>
             </div>
             {result.imported > 0 && (

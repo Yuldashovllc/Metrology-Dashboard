@@ -1,6 +1,7 @@
 import cron from "node-cron";
 import { logger } from "./logger";
 import { sendNotificationEmail, isSmtpConfigured } from "./email";
+import { APP_TIMEZONE } from "./status";
 
 type ScheduleMode = "daily" | "weekly" | "off";
 
@@ -33,32 +34,27 @@ function parseModeFromEnv(): { mode: ScheduleMode; cronExpr: string } {
   return { mode: "off", cronExpr: "" };
 }
 
+// Keyingi ishga tushish vaqti (APP_TIMEZONE bo'yicha). Faqat "0 H * * *" va
+// "0 H * * D" ko'rinishidagi jadvallar uchun; boshqasida null.
 function computeNextRun(cronExpr: string): string | null {
-  try {
-    const now = new Date();
-    const parts = cronExpr.split(" ");
-    if (parts.length < 5) return null;
-    const [, hour, , , dayOfWeek] = parts;
-    const h = parseInt(hour, 10);
-    const next = new Date(now);
-    next.setSeconds(0);
-    next.setMilliseconds(0);
-    next.setMinutes(0);
-    next.setHours(h);
+  const parts = cronExpr.trim().split(/\s+/);
+  if (parts.length !== 5 || parts[0] !== "0" || parts[2] !== "*" || parts[3] !== "*") return null;
+  const h = Number(parts[1]);
+  const dow = parts[4] === "*" ? null : Number(parts[4]);
+  if (!Number.isInteger(h) || (dow !== null && !Number.isInteger(dow))) return null;
 
-    if (dayOfWeek === "*") {
-      if (next <= now) next.setDate(next.getDate() + 1);
-    } else {
-      const targetDow = parseInt(dayOfWeek, 10);
-      const currentDow = next.getDay();
-      let daysUntil = (targetDow - currentDow + 7) % 7;
-      if (daysUntil === 0 && next <= now) daysUntil = 7;
-      next.setDate(next.getDate() + daysUntil);
-    }
-    return next.toISOString();
-  } catch {
-    return null;
+  const fmt = new Intl.DateTimeFormat("en-US", { timeZone: APP_TIMEZONE, hour: "numeric", hourCycle: "h23", weekday: "short" });
+  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const t = new Date();
+  t.setUTCMinutes(0, 0, 0);
+  for (let i = 0; i < 24 * 8; i++) {
+    t.setUTCHours(t.getUTCHours() + 1);
+    const p = fmt.formatToParts(t);
+    const hour = Number(p.find((x) => x.type === "hour")?.value);
+    const wd = days.indexOf(p.find((x) => x.type === "weekday")?.value ?? "");
+    if (hour === h && (dow === null || wd === dow)) return t.toISOString();
   }
+  return null;
 }
 
 export function startScheduler(): void {
@@ -76,7 +72,7 @@ export function startScheduler(): void {
   state.active = true;
   state.nextRun = computeNextRun(cronExpr);
 
-  logger.info({ cronExpr, mode }, "Email scheduler started");
+  logger.info({ cronExpr, mode, timezone: APP_TIMEZONE }, "Email scheduler started");
 
   cron.schedule(cronExpr, async () => {
     logger.info("Scheduled email notification triggered");
@@ -97,7 +93,7 @@ export function startScheduler(): void {
       { result: state.lastResult, overdueCount: result.overdueCount, dueSoonCount: result.dueSoonCount },
       "Scheduled email notification complete"
     );
-  });
+  }, { timezone: APP_TIMEZONE });
 }
 
 export function getSchedulerState(): SchedulerState {

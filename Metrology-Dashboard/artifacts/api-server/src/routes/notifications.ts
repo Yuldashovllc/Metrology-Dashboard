@@ -1,13 +1,13 @@
 import { Router, type IRouter } from "express";
-import { computeStatus, isSmtpConfigured, sendNotificationEmail } from "../lib/email";
+import { isSmtpConfigured, sendNotificationEmail } from "../lib/email";
+import { activeInstruments, computeStatus } from "../lib/status";
 import { getSchedulerState } from "../lib/scheduler";
-import { db, instrumentsTable } from "@workspace/db";
 
 const router: IRouter = Router();
 
 router.get("/notifications/status", async (_req, res): Promise<void> => {
   const configured = isSmtpConfigured();
-  const rows = await db.select().from(instrumentsTable);
+  const rows = await activeInstruments();
 
   let overdue = 0;
   let dueSoon = 0;

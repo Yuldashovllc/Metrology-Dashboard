@@ -5,6 +5,7 @@
  * Metrologiya Nazorati API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { InstrumentHolat } from './instrumentHolat';
 import type { InstrumentStatus } from './instrumentStatus';
 
 export interface Instrument {
@@ -25,6 +26,13 @@ export interface Instrument {
      * @nullable
      */
   izoh?: string | null;
+  /** Instrument state; written-off instruments are hidden from lists */
+  holat: InstrumentHolat;
+  /**
+     * When the instrument was written off (null if in use)
+     * @nullable
+     */
+  hisobdanChiqarilganAt?: string | null;
   /** Record creation timestamp */
   createdAt: string;
 }

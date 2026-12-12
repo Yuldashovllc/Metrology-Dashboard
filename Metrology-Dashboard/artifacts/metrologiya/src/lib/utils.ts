@@ -24,3 +24,12 @@ export function formatDateUz(dateString: string): string {
     return dateString;
   }
 }
+
+/** Server qaytargan xato matnini (`{ error: "..." }`) oladi, bo'lmasa zaxira matnni. */
+export function apiErrorText(err: unknown, fallback: string): string {
+  const data = (err as { data?: unknown } | null)?.data;
+  if (data && typeof data === "object" && typeof (data as { error?: unknown }).error === "string") {
+    return (data as { error: string }).error;
+  }
+  return fallback;
+}

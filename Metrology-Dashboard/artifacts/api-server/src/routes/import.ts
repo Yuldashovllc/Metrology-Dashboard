@@ -1,8 +1,9 @@
 import { Router, type IRouter } from "express";
 import multer from "multer";
-import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
 import { db, instrumentsTable, normalizeSex, SEXLAR } from "@workspace/db";
 import { logger } from "../lib/logger";
+import { addSheet, readFirstSheet, workbookBuffer } from "../lib/excel";
 
 const router: IRouter = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
@@ -15,47 +16,49 @@ interface ImportRow {
   izoh?: string;
 }
 
+function ymd(d: Date): string {
+  // exceljs sanalarni UTC yarim tunda qaytaradi.
+  return d.toISOString().slice(0, 10);
+}
+
+function validYmd(str: string): string | null {
+  const [y, m, d] = str.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d ? str : null;
+}
+
 function parseDate(val: unknown): string | null {
   if (!val) return null;
+  if (val instanceof Date) return Number.isNaN(val.getTime()) ? null : ymd(val);
   if (typeof val === "number") {
-    const d = XLSX.SSF.parse_date_code(val);
-    if (!d) return null;
-    const month = String(d.m).padStart(2, "0");
-    const day = String(d.d).padStart(2, "0");
-    return `${d.y}-${month}-${day}`;
+    // Excel seriya raqami (1900 tizimi).
+    if (val < 1 || val > 2958465) return null;
+    return ymd(new Date(Date.UTC(1899, 11, 30) + Math.round(val) * 86_400_000));
   }
   const str = String(val).trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
-  if (/^\d{2}\.\d{2}\.\d{4}$/.test(str)) {
-    const [d, m, y] = str.split(".");
-    return `${y}-${m}-${d}`;
-  }
-  if (/^\d{2}\/\d{2}\/\d{4}$/.test(str)) {
-    const [d, m, y] = str.split("/");
-    return `${y}-${m}-${d}`;
-  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return validYmd(str);
+  const m = /^(\d{2})[./](\d{2})[./](\d{4})$/.exec(str);
+  if (m) return validYmd(`${m[3]}-${m[2]}-${m[1]}`);
   return null;
 }
 
-router.get("/instruments/import/template", (_req, res): void => {
-  const wb = XLSX.utils.book_new();
-  const headers = ["Asbob Nomi", "Zavod Raqami", "Sex / Bo'lim", "Keyingi Qiyoslov (YYYY-MM-DD)", "Izoh (ixtiyoriy)"];
-  const example = [
-    ["Manometr", "M-102", SEXLAR[0], "2026-12-01", ""],
-    ["Termometr", "T-505", SEXLAR[4], "2026-08-15", "Yirik ta'mirlashdan keyin"],
-  ];
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...example]);
-  ws["!cols"] = [{ wch: 28 }, { wch: 18 }, { wch: 42 }, { wch: 28 }, { wch: 30 }];
-  const headerStyle = { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "0F172A" } } };
-  headers.forEach((_h, i) => {
-    const addr = XLSX.utils.encode_cell({ r: 0, c: i });
-    if (ws[addr]) ws[addr].s = headerStyle;
-  });
-  XLSX.utils.book_append_sheet(wb, ws, "Shablon");
-  const sexWs = XLSX.utils.aoa_to_sheet([["Ruxsat etilgan sex nomlari"], ...SEXLAR.map((n) => [n])]);
-  sexWs["!cols"] = [{ wch: 46 }];
-  XLSX.utils.book_append_sheet(wb, sexWs, "Sexlar");
-  const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx", cellStyles: true });
+router.get("/instruments/import/template", async (_req, res): Promise<void> => {
+  const wb = new ExcelJS.Workbook();
+  addSheet(
+    wb,
+    {
+      name: "Shablon",
+      headers: ["Asbob Nomi", "Zavod Raqami", "Sex / Bo'lim", "Keyingi Qiyoslov (YYYY-MM-DD)", "Izoh (ixtiyoriy)"],
+      rows: [
+        ["Manometr", "M-102", SEXLAR[0], "2026-12-01", ""],
+        ["Termometr", "T-505", SEXLAR[4], "2026-08-15", "Yirik ta'mirlashdan keyin"],
+      ],
+      widths: [28, 18, 42, 28, 30],
+    },
+    "0F172A",
+  );
+  addSheet(wb, { name: "Sexlar", headers: ["Ruxsat etilgan sex nomlari"], rows: SEXLAR.map((n) => [n]), widths: [46] }, "0F172A");
+  const buf = await workbookBuffer(wb);
   res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   res.setHeader("Content-Disposition", 'attachment; filename="metrologiya-shablon.xlsx"');
   res.send(buf);
@@ -67,17 +70,13 @@ router.post("/instruments/import", upload.single("file"), async (req, res): Prom
     return;
   }
 
-  let wb: XLSX.WorkBook;
+  let raw: unknown[][];
   try {
-    wb = XLSX.read(req.file.buffer, { type: "buffer", cellDates: false });
+    raw = await readFirstSheet(req.file.buffer);
   } catch {
-    res.status(400).json({ error: "Faylni o'qib bo'lmadi. Faqat .xlsx yoki .xls fayllari qabul qilinadi." });
+    res.status(400).json({ error: "Faylni o'qib bo'lmadi. Faqat .xlsx fayllari qabul qilinadi (eski .xls faylni Excel'da .xlsx qilib saqlang)." });
     return;
   }
-
-  const sheetName = wb.SheetNames[0];
-  const ws = wb.Sheets[sheetName];
-  const raw = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: "" });
 
   if (raw.length < 2) {
     res.status(400).json({ error: "Faylda ma'lumot topilmadi (birinchi qator sarlavha bo'lishi kerak)." });
@@ -100,6 +99,13 @@ router.post("/instruments/import", upload.single("file"), async (req, res): Prom
 
   const rows: ImportRow[] = [];
   const errors: string[] = [];
+
+  // Takroriy asboblarni o'tkazib yuborish: nom + zavod raqami bo'yicha (hisobdan chiqarilganlar ham).
+  const key = (nomi: string, zavod: string) => `${nomi.trim().toLowerCase()}\u0000${zavod.trim().toLowerCase()}`;
+  const existing = await db.select({ nomi: instrumentsTable.nomi, zavodRaqami: instrumentsTable.zavodRaqami }).from(instrumentsTable);
+  const seen = new Set(existing.map((r) => key(r.nomi, r.zavodRaqami)));
+  let duplicates = 0;
+  const inFile = new Set<string>();
 
   for (let i = 1; i < raw.length; i++) {
     const row = raw[i] as unknown[];
@@ -126,11 +132,30 @@ router.post("/instruments/import", upload.single("file"), async (req, res): Prom
       continue;
     }
 
+    const k = key(nomi, zavodRaqami);
+    if (seen.has(k)) {
+      duplicates++;
+      errors.push(
+        inFile.has(k)
+          ? `Qator ${i + 1} (${nomi}, ${zavodRaqami}): fayldagi oldingi qatorda bor, o'tkazib yuborildi.`
+          : `Qator ${i + 1} (${nomi}, ${zavodRaqami}): bu asbob tizimda allaqachon bor, o'tkazib yuborildi.`,
+      );
+      continue;
+    }
+    seen.add(k);
+    inFile.add(k);
+
     rows.push({ nomi, zavodRaqami, sex: sexNomi, keyingiQiyoslov, izoh: izoh || undefined });
   }
 
   if (rows.length === 0) {
-    res.status(400).json({ error: "Barcha qatorlarda xatolik. Hech narsa saqlanmadi.", errors });
+    res.status(400).json({
+      error:
+        duplicates > 0 && duplicates === errors.length
+          ? "Fayldagi barcha asboblar tizimda yoki faylning o'zida takrorlangan. Hech narsa qo'shilmadi."
+          : "Barcha qatorlarda xatolik. Hech narsa saqlanmadi.",
+      errors,
+    });
     return;
   }
 
@@ -141,6 +166,7 @@ router.post("/instruments/import", upload.single("file"), async (req, res): Prom
   res.status(201).json({
     imported: inserted.length,
     skipped: errors.length,
+    duplicates,
     errors,
   });
 });

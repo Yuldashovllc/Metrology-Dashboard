@@ -8,12 +8,14 @@ import {
   useGetInstrumentHistory,
   useUpdateInstrument, 
   useDeleteInstrument,
+  useRestoreInstrument,
   getListInstrumentsQueryKey,
+  getListArchivedInstrumentsQueryKey,
   getGetInstrumentSummaryQueryKey,
   getGetInstrumentQueryKey,
   getGetInstrumentHistoryQueryKey,
 } from "@workspace/api-client-react";
-import { instrumentSchema, type InstrumentFormValues, formatDateUz } from "@/lib/utils";
+import { instrumentSchema, type InstrumentFormValues, formatDateUz, apiErrorText } from "@/lib/utils";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import {
   AlertDialog,
@@ -27,7 +29,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Save, Trash2, Loader2, Info, History, ArrowRight, QrCode, ClipboardList } from "lucide-react";
+import { ArrowLeft, Save, Archive, Loader2, Info, History, ArrowRight, QrCode, ClipboardList, RotateCcw, User } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { InstrumentStatus } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
@@ -50,6 +52,7 @@ export default function InstrumentDetail() {
 
   const updateInstrument = useUpdateInstrument();
   const deleteInstrument = useDeleteInstrument();
+  const restoreInstrument = useRestoreInstrument();
   const { data: history = [] } = useGetInstrumentHistory(instrumentId, {
     query: { enabled: !!instrumentId, queryKey: getGetInstrumentHistoryQueryKey(instrumentId) }
   });
@@ -112,25 +115,48 @@ export default function InstrumentDetail() {
         queryClient.invalidateQueries({ queryKey: getGetInstrumentQueryKey(instrumentId) });
         queryClient.invalidateQueries({ queryKey: getGetInstrumentHistoryQueryKey(instrumentId) });
       },
-      onError: () => {
-        toast({ title: "Xatolik", description: "Saqlashda xatolik yuz berdi.", variant: "destructive" });
+      onError: (err) => {
+        toast({ title: "Xatolik", description: apiErrorText(err, "Saqlashda xatolik yuz berdi."), variant: "destructive" });
       }
     });
   };
 
+  const refreshAll = () => {
+    queryClient.invalidateQueries({ queryKey: getListInstrumentsQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetInstrumentSummaryQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getListArchivedInstrumentsQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetInstrumentQueryKey(instrumentId) });
+    queryClient.invalidateQueries({ queryKey: getGetInstrumentHistoryQueryKey(instrumentId) });
+  };
+
+  // Hisobdan chiqarish: asbob o'chirilmaydi, arxivga o'tadi va tarixi saqlanadi.
   const onDelete = () => {
     deleteInstrument.mutate({ id: instrumentId }, {
       onSuccess: () => {
-        toast({ title: "O'chirildi", description: "Asbob tizimdan o'chirildi." });
-        queryClient.invalidateQueries({ queryKey: getListInstrumentsQueryKey() });
-        queryClient.invalidateQueries({ queryKey: getGetInstrumentSummaryQueryKey() });
+        toast({ title: "Hisobdan chiqarildi", description: "Asbob arxivga o'tkazildi. Uni \"Arxiv\" sahifasidan qayta tiklash mumkin." });
+        refreshAll();
         setLocation("/");
       },
-      onError: () => {
-        toast({ title: "Xatolik", description: "O'chirishda xatolik yuz berdi.", variant: "destructive" });
+      onError: (err) => {
+        toast({ title: "Xatolik", description: apiErrorText(err, "Hisobdan chiqarishda xatolik yuz berdi."), variant: "destructive" });
       }
     });
   };
+
+  const onRestore = () => {
+    restoreInstrument.mutate({ id: instrumentId }, {
+      onSuccess: () => {
+        toast({ title: "Qayta tiklandi", description: "Asbob yana ishlatilayotganlar ro'yxatida." });
+        refreshAll();
+      },
+      onError: (err) => {
+        toast({ title: "Xatolik", description: apiErrorText(err, "Qayta tiklashda xatolik yuz berdi."), variant: "destructive" });
+      }
+    });
+  };
+
+  const arxivda = instrument.holat === "hisobdan_chiqarilgan";
+  const canEdit = isAdmin && !arxivda;
 
   const getStatusBadge = (status: InstrumentStatus, qolganKun: number) => {
     switch (status) {
@@ -173,18 +199,46 @@ export default function InstrumentDetail() {
         </div>
       </div>
 
+      {arxivda && (
+        <div className="rounded-xl border border-[color:var(--c-e5e5ea)] bg-[color:var(--c-fef3c7)] px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <Archive className="w-5 h-5 text-[color:var(--c-b45309)] shrink-0" />
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-[color:var(--c-b45309)]">Bu asbob hisobdan chiqarilgan</p>
+            <p className="text-xs text-[color:var(--c-b45309)] mt-0.5">
+              {instrument.hisobdanChiqarilganAt ? `${new Date(instrument.hisobdanChiqarilganAt).toLocaleDateString("uz-UZ")} kuni. ` : ""}
+              Ro'yxatlarda, statistikada va eslatmalarda ko'rinmaydi.
+            </p>
+          </div>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={onRestore}
+              disabled={restoreInstrument.isPending}
+              className="flex items-center justify-center gap-2 px-4 py-2 bg-[color:var(--c-0071e3)] text-white rounded-lg text-sm font-medium hover:bg-[color:var(--c-0071e3)]/90 transition-colors disabled:opacity-50"
+            >
+              <RotateCcw className="w-4 h-4" />
+              {restoreInstrument.isPending ? "Tiklanmoqda..." : "Qayta tiklash"}
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="bg-[color:var(--surface)] rounded-xl shadow-sm p-6 lg:p-8">
         <div className="mb-6">
-          <h2 className="text-lg font-semibold text-[color:var(--c-1d1d1f)]">{isAdmin ? "Tahrirlash" : "Asbob ma'lumotlari"}</h2>
+          <h2 className="text-lg font-semibold text-[color:var(--c-1d1d1f)]">{canEdit ? "Tahrirlash" : "Asbob ma'lumotlari"}</h2>
           <p className="text-[color:var(--c-6e6e73)] text-sm mt-1">
-            {isAdmin ? "Asbob ma'lumotlarini o'zgartirish" : "Faqat ko'rish uchun. O'zgartirish bo'lim xodimida."}
+            {canEdit
+              ? "Asbob ma'lumotlarini o'zgartirish"
+              : arxivda
+                ? "Hisobdan chiqarilgan asbobni tahrirlab bo'lmaydi. Avval qayta tiklang."
+                : "Faqat ko'rish uchun. O'zgartirish bo'lim xodimida."}
           </p>
         </div>
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             {/* Sex vakili (viewer) uchun maydonlar faqat o'qish rejimida */}
-            <fieldset disabled={!isAdmin} className="space-y-6 disabled:opacity-90">
+            <fieldset disabled={!canEdit} className="space-y-6 disabled:opacity-90">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <FormField
                 control={form.control}
@@ -277,7 +331,7 @@ export default function InstrumentDetail() {
 
             </fieldset>
 
-            {isAdmin && (
+            {canEdit && (
             <div className="flex flex-col-reverse sm:flex-row justify-between items-center gap-4 pt-6 border-t border-[color:var(--c-e5e5ea)]">
               <AlertDialog>
                 <AlertDialogTrigger asChild>
@@ -285,15 +339,15 @@ export default function InstrumentDetail() {
                     type="button" 
                     className="flex items-center gap-2 px-4 py-2 bg-[color:var(--c-fee2e2)] text-[color:var(--c-c0392b)] rounded-lg text-sm font-medium hover:bg-[color:var(--c-fee2e2)]/80 transition-colors w-full sm:w-auto justify-center"
                   >
-                    <Trash2 className="w-4 h-4" />
-                    O'chirish
+                    <Archive className="w-4 h-4" />
+                    Hisobdan chiqarish
                   </button>
                 </AlertDialogTrigger>
                 <AlertDialogContent className="rounded-xl border-none shadow-lg">
                   <AlertDialogHeader>
-                    <AlertDialogTitle className="text-[color:var(--c-1d1d1f)]">Asbobni o'chirishni tasdiqlaysizmi?</AlertDialogTitle>
+                    <AlertDialogTitle className="text-[color:var(--c-1d1d1f)]">Asbobni hisobdan chiqarasizmi?</AlertDialogTitle>
                     <AlertDialogDescription className="text-[color:var(--c-6e6e73)]">
-                      Ushbu amalni ortga qaytarib bo'lmaydi. Bu asbob haqidagi barcha ma'lumotlar tizimdan o'chib ketadi.
+                      Asbob ro'yxatlar, statistika va eslatmalardan olinadi, lekin ma'lumoti va qiyoslov tarixi arxivda saqlanadi. Keyin "Arxiv" sahifasidan qayta tiklash mumkin.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -302,7 +356,7 @@ export default function InstrumentDetail() {
                       onClick={onDelete} 
                       className="bg-[color:var(--c-c0392b)] hover:bg-[color:var(--c-c0392b)]/90 text-white rounded-lg border-none"
                     >
-                      {deleteInstrument.isPending ? "O'chirilmoqda..." : "Ha, o'chirish"}
+                      {deleteInstrument.isPending ? "Chiqarilmoqda..." : "Ha, hisobdan chiqarish"}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
@@ -384,7 +438,7 @@ export default function InstrumentDetail() {
           <div className="px-6 py-10 text-center">
             <History className="w-8 h-8 text-[color:var(--c-e5e5ea)] mx-auto mb-3" />
             <p className="text-sm text-[color:var(--c-6e6e73)]">Hozircha o'zgarishlar yo'q.</p>
-            <p className="text-xs text-[color:var(--c-94a3b8)] mt-1">Qiyoslov sanasi o'zgartirilganda bu yerda ko'rinadi.</p>
+            <p className="text-xs text-[color:var(--c-94a3b8)] mt-1">Qiyoslov sanasi o'zgartirilganda, asbob hisobdan chiqarilganda yoki tiklanganda bu yerda ko'rinadi.</p>
           </div>
         ) : (
           <div className="divide-y divide-[color:var(--c-f5f5f7)]">
@@ -392,14 +446,22 @@ export default function InstrumentDetail() {
               <div key={entry.id} className="px-6 py-4 flex items-center gap-4">
                 <div className={`w-2 h-2 rounded-full shrink-0 ${idx === 0 ? "bg-[color:var(--c-0071e3)]" : "bg-[color:var(--c-e5e5ea)]"}`} />
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-mono text-[color:var(--c-c0392b)] line-through">{formatDateUz(entry.eskiSana)}</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[color:var(--c-6e6e73)] shrink-0" />
-                    <span className="text-sm font-mono font-semibold text-[color:var(--c-1a7f37)]">{formatDateUz(entry.yangiSana)}</span>
-                  </div>
-                  {entry.izoh && (
+                  {entry.eskiSana === entry.yangiSana ? (
+                    <p className="text-sm font-semibold text-[color:var(--c-1d1d1f)]">{entry.izoh || "O'zgarish"}</p>
+                  ) : (
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-mono text-[color:var(--c-c0392b)] line-through">{formatDateUz(entry.eskiSana)}</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-[color:var(--c-6e6e73)] shrink-0" />
+                      <span className="text-sm font-mono font-semibold text-[color:var(--c-1a7f37)]">{formatDateUz(entry.yangiSana)}</span>
+                    </div>
+                  )}
+                  {entry.izoh && entry.eskiSana !== entry.yangiSana && (
                     <p className="text-xs text-[color:var(--c-6e6e73)] mt-0.5">{entry.izoh}</p>
                   )}
+                  <p className="text-xs text-[color:var(--c-94a3b8)] mt-0.5 flex items-center gap-1">
+                    <User className="w-3 h-3" />
+                    {entry.changedBy ?? "noma'lum (eski yozuv)"}
+                  </p>
                 </div>
                 <div className="text-right shrink-0">
                   <p className="text-xs text-[color:var(--c-6e6e73)]">

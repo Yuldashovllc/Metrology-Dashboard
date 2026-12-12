@@ -1,18 +1,19 @@
 import nodemailer from "nodemailer";
-import { db, instrumentsTable } from "@workspace/db";
+import { activeInstruments, APP_TIMEZONE, computeStatus } from "./status";
 import { logger } from "./logger";
 
-export function computeStatus(keyingiQiyoslov: string): { status: string; qolganKun: number } {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const calibDate = new Date(keyingiQiyoslov);
-  calibDate.setHours(0, 0, 0, 0);
-  const diffMs = calibDate.getTime() - today.getTime();
-  const qolganKun = Math.round(diffMs / (1000 * 60 * 60 * 24));
-  return {
-    status: qolganKun < 0 ? "overdue" : qolganKun <= 30 ? "due_soon" : "active",
-    qolganKun,
-  };
+// Xatga qo'yiladigan matnni HTML sifatida xavfsiz qilish.
+function esc(v: unknown): string {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function todayLabel(): string {
+  return new Date().toLocaleDateString("uz-UZ", { timeZone: APP_TIMEZONE, year: "numeric", month: "long", day: "numeric" });
 }
 
 export function isSmtpConfigured(): boolean {
@@ -29,7 +30,7 @@ function buildHtml(
   overdue: Array<{ nomi: string; zavodRaqami: string; sex: string; keyingiQiyoslov: string; qolganKun: number }>,
   dueSoon: typeof overdue
 ): string {
-  const today = new Date().toLocaleDateString("uz-UZ", { year: "numeric", month: "long", day: "numeric" });
+  const today = todayLabel();
 
   const tableRow = (
     r: (typeof overdue)[0],
@@ -37,10 +38,10 @@ function buildHtml(
     color: string
   ) => `
     <tr>
-      <td style="padding:10px 14px;border-bottom:1px solid #f0f0f0;font-weight:500">${r.nomi}</td>
-      <td style="padding:10px 14px;border-bottom:1px solid #f0f0f0;font-family:monospace;font-size:12px">${r.zavodRaqami}</td>
-      <td style="padding:10px 14px;border-bottom:1px solid #f0f0f0">${r.sex}</td>
-      <td style="padding:10px 14px;border-bottom:1px solid #f0f0f0">${r.keyingiQiyoslov}</td>
+      <td style="padding:10px 14px;border-bottom:1px solid #f0f0f0;font-weight:500">${esc(r.nomi)}</td>
+      <td style="padding:10px 14px;border-bottom:1px solid #f0f0f0;font-family:monospace;font-size:12px">${esc(r.zavodRaqami)}</td>
+      <td style="padding:10px 14px;border-bottom:1px solid #f0f0f0">${esc(r.sex)}</td>
+      <td style="padding:10px 14px;border-bottom:1px solid #f0f0f0">${esc(r.keyingiQiyoslov)}</td>
       <td style="padding:10px 14px;border-bottom:1px solid #f0f0f0;text-align:center">
         <span style="background:${bg};color:${color};padding:2px 10px;border-radius:20px;font-size:12px;font-weight:600">
           ${r.qolganKun < 0 ? Math.abs(r.qolganKun) + " kun o'tgan" : r.qolganKun + " kun"}
@@ -121,7 +122,7 @@ export async function sendNotificationEmail(): Promise<{
   message?: string;
   error?: string;
 }> {
-  const rows = await db.select().from(instrumentsTable);
+  const rows = await activeInstruments();
   const enriched = rows.map((r) => ({ ...r, ...computeStatus(r.keyingiQiyoslov) }));
   const overdue = enriched.filter((r) => r.status === "overdue");
   const dueSoon = enriched.filter((r) => r.status === "due_soon");
@@ -131,7 +132,7 @@ export async function sendNotificationEmail(): Promise<{
   }
 
   const html = buildHtml(overdue, dueSoon);
-  const today = new Date().toLocaleDateString("uz-UZ", { year: "numeric", month: "long", day: "numeric" });
+  const today = todayLabel();
 
   const transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST,

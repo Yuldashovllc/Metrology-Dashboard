@@ -9,6 +9,7 @@
 export * from './calibrationHistory';
 export * from './healthStatus';
 export * from './instrument';
+export * from './instrumentHolat';
 export * from './instrumentInput';
 export * from './instrumentStatus';
 export * from './instrumentSummary';

@@ -105,6 +105,21 @@ paths:
               schema:
                 $ref: "#/components/schemas/InstrumentSummary"
 
+  /instruments/archive:
+    get:
+      operationId: listArchivedInstruments
+      tags: [instruments]
+      summary: List written-off instruments
+      responses:
+        "200":
+          description: Written-off instruments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Instrument"
+
   /instruments/{id}:
     get:
       operationId: getInstrument
@@ -153,7 +168,7 @@ paths:
     delete:
       operationId: deleteInstrument
       tags: [instruments]
-      summary: Delete an instrument
+      summary: Write off an instrument (soft delete, kept in archive)
       parameters:
         - name: id
           in: path
@@ -163,6 +178,27 @@ paths:
       responses:
         "204":
           description: Deleted
+        "404":
+          description: Not found
+
+  /instruments/{id}/restore:
+    post:
+      operationId: restoreInstrument
+      tags: [instruments]
+      summary: Restore a written-off instrument
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Restored instrument
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Instrument"
         "404":
           description: Not found
 
@@ -213,6 +249,9 @@ components:
         izoh:
           type: ["string", "null"]
           description: Optional note about this change
+        changedBy:
+          type: ["string", "null"]
+          description: Username of who made the change
         changedAt:
           type: string
           description: When the change was recorded (ISO timestamp)
@@ -234,6 +273,7 @@ components:
         - sex
         - status
         - qolganKun
+        - holat
         - createdAt
       properties:
         id:
@@ -259,6 +299,13 @@ components:
         izoh:
           type: ["string", "null"]
           description: Notes/remarks
+        holat:
+          type: string
+          enum: [ishlatilmoqda, hisobdan_chiqarilgan]
+          description: Instrument state; written-off instruments are hidden from lists
+        hisobdanChiqarilganAt:
+          type: ["string", "null"]
+          description: When the instrument was written off (null if in use)
         createdAt:
           type: string
           description: Record creation timestamp

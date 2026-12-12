@@ -35,6 +35,8 @@ export const ListInstrumentsResponseItem = zod.object({
   "status": zod.enum(['active', 'due_soon', 'overdue']),
   "qolganKun": zod.number().describe('Days remaining until next calibration (negative if overdue)'),
   "izoh": zod.string().nullish().describe('Notes\/remarks'),
+  "holat": zod.enum(['ishlatilmoqda', 'hisobdan_chiqarilgan']).describe('Instrument state; written-off instruments are hidden from lists'),
+  "hisobdanChiqarilganAt": zod.string().nullish().describe('When the instrument was written off (null if in use)'),
   "createdAt": zod.string().describe('Record creation timestamp')
 })
 export const ListInstrumentsResponse = zod.array(ListInstrumentsResponseItem)
@@ -82,6 +84,25 @@ export const GetInstrumentSummaryResponse = zod.object({
 
 
 /**
+ * @summary List written-off instruments
+ */
+export const ListArchivedInstrumentsResponseItem = zod.object({
+  "id": zod.number(),
+  "nomi": zod.string().describe('Instrument name'),
+  "zavodRaqami": zod.string().describe('Factory\/serial number'),
+  "keyingiQiyoslov": zod.string().describe('Next calibration date (ISO date string)'),
+  "sex": zod.string().describe('Workshop\/section name'),
+  "status": zod.enum(['active', 'due_soon', 'overdue']),
+  "qolganKun": zod.number().describe('Days remaining until next calibration (negative if overdue)'),
+  "izoh": zod.string().nullish().describe('Notes\/remarks'),
+  "holat": zod.enum(['ishlatilmoqda', 'hisobdan_chiqarilgan']).describe('Instrument state; written-off instruments are hidden from lists'),
+  "hisobdanChiqarilganAt": zod.string().nullish().describe('When the instrument was written off (null if in use)'),
+  "createdAt": zod.string().describe('Record creation timestamp')
+})
+export const ListArchivedInstrumentsResponse = zod.array(ListArchivedInstrumentsResponseItem)
+
+
+/**
  * @summary Get a single instrument
  */
 export const GetInstrumentParams = zod.object({
@@ -97,6 +118,8 @@ export const GetInstrumentResponse = zod.object({
   "status": zod.enum(['active', 'due_soon', 'overdue']),
   "qolganKun": zod.number().describe('Days remaining until next calibration (negative if overdue)'),
   "izoh": zod.string().nullish().describe('Notes\/remarks'),
+  "holat": zod.enum(['ishlatilmoqda', 'hisobdan_chiqarilgan']).describe('Instrument state; written-off instruments are hidden from lists'),
+  "hisobdanChiqarilganAt": zod.string().nullish().describe('When the instrument was written off (null if in use)'),
   "createdAt": zod.string().describe('Record creation timestamp')
 })
 
@@ -129,15 +152,39 @@ export const UpdateInstrumentResponse = zod.object({
   "status": zod.enum(['active', 'due_soon', 'overdue']),
   "qolganKun": zod.number().describe('Days remaining until next calibration (negative if overdue)'),
   "izoh": zod.string().nullish().describe('Notes\/remarks'),
+  "holat": zod.enum(['ishlatilmoqda', 'hisobdan_chiqarilgan']).describe('Instrument state; written-off instruments are hidden from lists'),
+  "hisobdanChiqarilganAt": zod.string().nullish().describe('When the instrument was written off (null if in use)'),
   "createdAt": zod.string().describe('Record creation timestamp')
 })
 
 
 /**
- * @summary Delete an instrument
+ * @summary Write off an instrument (soft delete, kept in archive)
  */
 export const DeleteInstrumentParams = zod.object({
   "id": zod.coerce.number()
+})
+
+
+/**
+ * @summary Restore a written-off instrument
+ */
+export const RestoreInstrumentParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const RestoreInstrumentResponse = zod.object({
+  "id": zod.number(),
+  "nomi": zod.string().describe('Instrument name'),
+  "zavodRaqami": zod.string().describe('Factory\/serial number'),
+  "keyingiQiyoslov": zod.string().describe('Next calibration date (ISO date string)'),
+  "sex": zod.string().describe('Workshop\/section name'),
+  "status": zod.enum(['active', 'due_soon', 'overdue']),
+  "qolganKun": zod.number().describe('Days remaining until next calibration (negative if overdue)'),
+  "izoh": zod.string().nullish().describe('Notes\/remarks'),
+  "holat": zod.enum(['ishlatilmoqda', 'hisobdan_chiqarilgan']).describe('Instrument state; written-off instruments are hidden from lists'),
+  "hisobdanChiqarilganAt": zod.string().nullish().describe('When the instrument was written off (null if in use)'),
+  "createdAt": zod.string().describe('Record creation timestamp')
 })
 
 
@@ -154,6 +201,7 @@ export const GetInstrumentHistoryResponseItem = zod.object({
   "eskiSana": zod.string().describe('Previous calibration date (YYYY-MM-DD)'),
   "yangiSana": zod.string().describe('New calibration date (YYYY-MM-DD)'),
   "izoh": zod.string().nullish().describe('Optional note about this change'),
+  "changedBy": zod.string().nullish().describe('Username of who made the change'),
   "changedAt": zod.string().describe('When the change was recorded (ISO timestamp)')
 })
 export const GetInstrumentHistoryResponse = zod.array(GetInstrumentHistoryResponseItem)

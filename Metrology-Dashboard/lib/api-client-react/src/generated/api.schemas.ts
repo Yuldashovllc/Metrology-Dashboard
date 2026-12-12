@@ -17,6 +17,11 @@ export interface CalibrationHistory {
      * @nullable
      */
   izoh?: string | null;
+  /**
+     * Username of who made the change
+     * @nullable
+     */
+  changedBy?: string | null;
   /** When the change was recorded (ISO timestamp) */
   changedAt: string;
 }
@@ -32,6 +37,17 @@ export const InstrumentStatus = {
   active: 'active',
   due_soon: 'due_soon',
   overdue: 'overdue',
+} as const;
+
+/**
+ * Instrument state; written-off instruments are hidden from lists
+ */
+export type InstrumentHolat = typeof InstrumentHolat[keyof typeof InstrumentHolat];
+
+
+export const InstrumentHolat = {
+  ishlatilmoqda: 'ishlatilmoqda',
+  hisobdan_chiqarilgan: 'hisobdan_chiqarilgan',
 } as const;
 
 export interface Instrument {
@@ -52,6 +68,13 @@ export interface Instrument {
      * @nullable
      */
   izoh?: string | null;
+  /** Instrument state; written-off instruments are hidden from lists */
+  holat: InstrumentHolat;
+  /**
+     * When the instrument was written off (null if in use)
+     * @nullable
+     */
+  hisobdanChiqarilganAt?: string | null;
   /** Record creation timestamp */
   createdAt: string;
 }
