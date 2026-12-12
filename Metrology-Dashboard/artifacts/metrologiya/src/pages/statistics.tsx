@@ -10,6 +10,7 @@ const STATUS_COLORS = {
   active: "#16A34A",
   due_soon: "#D97706",
   overdue: "#DC2626",
+  konservatsiya: "#9CA3AF",
 };
 
 const MONTH_NAMES = ["Yan", "Fev", "Mar", "Apr", "May", "Iyn", "Iyl", "Avg", "Sen", "Okt", "Noy", "Dek"];
@@ -24,10 +25,12 @@ export default function Statistics() {
     const active = instruments.filter((i) => i.status === "active").length;
     const dueSoon = instruments.filter((i) => i.status === "due_soon").length;
     const overdue = instruments.filter((i) => i.status === "overdue").length;
+    const kons = instruments.filter((i) => i.status === "konservatsiya").length;
     return [
       { name: "Soz", value: active, color: STATUS_COLORS.active },
       { name: "Yaqinlashmoqda", value: dueSoon, color: STATUS_COLORS.due_soon },
       { name: "Muddati o'tgan", value: overdue, color: STATUS_COLORS.overdue },
+      { name: "Konservatsiyada", value: kons, color: STATUS_COLORS.konservatsiya },
     ].filter((d) => d.value > 0);
   }, [instruments]);
 

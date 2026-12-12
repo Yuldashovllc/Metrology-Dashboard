@@ -12,7 +12,7 @@ A factory metrology control system for tracking instrument calibration deadlines
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
 - First admin (only used when the `users` table is empty): `ADMIN_USERNAME`, `ADMIN_PASSWORD` (min 10 chars). Remove `ADMIN_PASSWORD` after the first start.
-- Optional env: `SESSION_HOURS` (default 12), `CORS_ORIGIN` (comma-separated; leave unset when frontend and API share one domain), `COOKIE_SECURE` (`true`/`false`, default: secure in production)
+- Optional env: `APP_TIMEZONE` (default `Asia/Tashkent`; used for "today", status, email dates and the email schedule), `DUE_SOON_DAYS` (default 30, 1–365; the "yaqinlashmoqda" threshold), `SESSION_HOURS` (default 12), `CORS_ORIGIN` (comma-separated; leave unset when frontend and API share one domain), `COOKIE_SECURE` (`true`/`false`, default: secure in production)
 
 ## Stack
 
@@ -23,6 +23,7 @@ A factory metrology control system for tracking instrument calibration deadlines
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
 - Build: esbuild (CJS bundle)
+- Excel: `exceljs` (read and write, `.xlsx` only). The old `xlsx` (SheetJS) npm package was removed because its npm releases have unpatched vulnerabilities.
 
 ## Where things live
 
@@ -53,8 +54,8 @@ A factory metrology control system for tracking instrument calibration deadlines
 - Dashboard with 4 summary cards (total, active, due-soon, overdue counts)
 - Filterable/searchable instrument table with color-coded status badges
 - Add new instrument form with date picker
-- Instrument detail view with inline editing and delete confirmation
-- Status color coding: green (>30 days), amber (0–30 days), red (overdue)
+- Instrument detail view with inline editing and write-off (hisobdan chiqarish) confirmation
+- Status color coding: green (> `DUE_SOON_DAYS`), amber (0 to `DUE_SOON_DAYS`), red (overdue)
 
 ## User preferences
 
@@ -75,3 +76,18 @@ A factory metrology control system for tracking instrument calibration deadlines
 - Rasmiy sexlar bitta joyda: `lib/db/src/sexlar.ts` (`SEXLAR`). Server ishga tushganda ularni `workshops` jadvaliga yozadi, formalar ro'yxatni `GET /api/workshops/official` dan oladi.
 - Yangi asbob faqat ro'yxatdagi sex bilan qo'shiladi; Excel importda ruscha yoki qisqa nom ham taniladi (`normalizeSex`), tanilmagan qator saqlanmaydi.
 - Eski nomli asboblar "Sexlar" sahifasida belgilanadi; admin ularni `POST /api/workshops/rename` orqali rasmiy sexga ko'chiradi (asboblar va so'rovlar birga).
+
+## Hisobdan chiqarish (soft delete) va tarix
+- `DELETE /api/instruments/:id` asbobni o'chirmaydi: `holat` = `hisobdan_chiqarilgan`, `hisobdan_chiqarilgan_at` yoziladi, tarixga "Hisobdan chiqarildi" qatori qo'shiladi.
+- Ro'yxat, summary, sexlar, eksport, reja va email faqat `holat = ishlatilmoqda` asboblarni oladi (`activeInstruments()` in `artifacts/api-server/src/lib/status.ts`).
+- Arxiv: `GET /api/instruments/archive`, sahifa `/archive` (admin menyusida). Tiklash: `POST /api/instruments/:id/restore`. Arxivdagi asbobni PATCH qilib bo'lmaydi (409).
+- Bir xil nom + zavod raqami (katta-kichik harf va bo'shliqlar hisobga olinmaydi) ikkinchi marta qo'shilmaydi: POST va PATCH 409 qaytaradi, Excel import esa takroriy qatorni o'tkazib yuboradi va `duplicates` sonini qaytaradi.
+- `calibration_history.changed_by` kim o'zgartirganini saqlaydi. Eski yozuvlarda bo'sh bo'ladi.
+
+## Asbob kartasi
+- Ixtiyoriy maydonlar: `turi`, `diapazon`, `aniqlik_sinfi`, `oxirgi_qiyoslov` (date), `mpi_oy` (qiyoslashlararo interval, 1–240 oy), `guvohnoma_raqami`, `tashkilot`. Formada umumiy komponent: `artifacts/metrologiya/src/components/karta-maydonlari.tsx`.
+- Oxirgi qiyoslash va MPI kiritilsa, forma keyingi sanani taklif qiladi (oy qo'shish, oy oxiri qisqartiriladi: 31-yanvar + 1 oy = 28/29-fevral). Excel importda keyingi sana bo'sh bo'lsa, shu yo'l bilan hisoblanadi.
+- Tekshiruvlar: oxirgi qiyoslash bugundan keyin bo'lmaydi va keyingi sanadan oldin bo'lishi kerak.
+- `holat` qiymatlari: `ishlatilmoqda`, `tamirda`, `konservatsiyada` (formada tanlanadi) va `hisobdan_chiqarilgan` (faqat DELETE orqali). Holat o'zgarishi tarixga yoziladi.
+- Konservatsiyadagi asbobning `status` qiymati `konservatsiya`: u yaqinlashgan/muddati o'tgan sanog'iga, xatga va 12 oylik rejaga kirmaydi, lekin ro'yxatda ko'rinadi.
+- Excel import sarlavhalarni nomi bo'yicha taniydi (`SARLAVHA_QOIDALARI` in `routes/import.ts`), shuning uchun eksport fayli ham qayta import qilinadi. Shablonda "Ko'rsatma" varag'i bor.

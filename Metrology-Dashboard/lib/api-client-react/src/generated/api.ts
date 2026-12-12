@@ -429,6 +429,83 @@ export function useGetInstrumentSummary<TData = Awaited<ReturnType<typeof getIns
 
 
 
+export const getListArchivedInstrumentsUrl = () => {
+
+
+
+
+  return `/api/instruments/archive`
+}
+
+/**
+ * @summary List written-off instruments
+ */
+export const listArchivedInstruments = async ( options?: RequestInit): Promise<Instrument[]> => {
+
+  return customFetch<Instrument[]>(getListArchivedInstrumentsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListArchivedInstrumentsQueryKey = () => {
+    return [
+    `/api/instruments/archive`
+    ] as const;
+    }
+
+
+export const getListArchivedInstrumentsQueryOptions = <TData = Awaited<ReturnType<typeof listArchivedInstruments>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listArchivedInstruments>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListArchivedInstrumentsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listArchivedInstruments>>> = ({ signal }) => listArchivedInstruments({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listArchivedInstruments>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListArchivedInstrumentsQueryResult = NonNullable<Awaited<ReturnType<typeof listArchivedInstruments>>>
+export type ListArchivedInstrumentsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List written-off instruments
+ */
+
+export function useListArchivedInstruments<TData = Awaited<ReturnType<typeof listArchivedInstruments>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listArchivedInstruments>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListArchivedInstrumentsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
 export const getGetInstrumentUrl = (id: number,) => {
 
 
@@ -587,7 +664,7 @@ export const getDeleteInstrumentUrl = (id: number,) => {
 }
 
 /**
- * @summary Delete an instrument
+ * @summary Write off an instrument (soft delete, kept in archive)
  */
 export const deleteInstrument = async (id: number, options?: RequestInit): Promise<void> => {
 
@@ -635,7 +712,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteInstrumentMutationError = ErrorType<void>
 
     /**
- * @summary Delete an instrument
+ * @summary Write off an instrument (soft delete, kept in archive)
  */
 export const useDeleteInstrument = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteInstrument>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -646,6 +723,76 @@ export const useDeleteInstrument = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getDeleteInstrumentMutationOptions(options));
+    }
+
+export const getRestoreInstrumentUrl = (id: number,) => {
+
+
+
+
+  return `/api/instruments/${id}/restore`
+}
+
+/**
+ * @summary Restore a written-off instrument
+ */
+export const restoreInstrument = async (id: number, options?: RequestInit): Promise<Instrument> => {
+
+  return customFetch<Instrument>(getRestoreInstrumentUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getRestoreInstrumentMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreInstrument>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof restoreInstrument>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['restoreInstrument'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof restoreInstrument>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  restoreInstrument(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RestoreInstrumentMutationResult = NonNullable<Awaited<ReturnType<typeof restoreInstrument>>>
+
+    export type RestoreInstrumentMutationError = ErrorType<void>
+
+    /**
+ * @summary Restore a written-off instrument
+ */
+export const useRestoreInstrument = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreInstrument>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof restoreInstrument>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getRestoreInstrumentMutationOptions(options));
     }
 
 export const getGetInstrumentHistoryUrl = (id: number,) => {

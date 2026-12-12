@@ -24,6 +24,8 @@ function getStatusBadge(status: InstrumentStatus, qolganKun: number) {
           Muddati o'tgan ({Math.abs(qolganKun)} kun)
         </span>
       );
+    case "konservatsiya":
+      return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-f5f5f7)] text-[color:var(--c-6e6e73)]">Konservatsiyada</span>;
     default:
       return (
         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-f5f5f7)] text-[color:var(--c-6e6e73)]">

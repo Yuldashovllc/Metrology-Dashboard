@@ -46,6 +46,8 @@ export default function Dashboard() {
         return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-fef3c7)] text-[color:var(--c-b45309)]">Yaqinlashmoqda ({qolganKun} kun)</span>;
       case 'overdue':
         return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-fee2e2)] text-[color:var(--c-c0392b)]">Muddati o'tgan ({Math.abs(qolganKun)} kun)</span>;
+      case 'konservatsiya':
+        return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-f5f5f7)] text-[color:var(--c-6e6e73)]">Konservatsiyada</span>;
       default:
         return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-f5f5f7)] text-[color:var(--c-6e6e73)]">{status}</span>;
     }
@@ -162,6 +164,7 @@ export default function Dashboard() {
                 <SelectItem value="active">Soz (Active)</SelectItem>
                 <SelectItem value="due_soon">Yaqinlashmoqda</SelectItem>
                 <SelectItem value="overdue">Muddati o'tgan</SelectItem>
+                <SelectItem value="konservatsiya">Konservatsiyada</SelectItem>
               </SelectContent>
             </Select>
           </div>

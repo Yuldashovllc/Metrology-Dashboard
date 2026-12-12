@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Activity, Wrench, Bell, FileUp, Factory, ScanLine, BarChart2, Users, LogOut, ClipboardList, BookOpen, CalendarRange, Moon, Sun } from "lucide-react";
+import { Activity, Wrench, Bell, FileUp, Factory, ScanLine, BarChart2, Users, LogOut, ClipboardList, BookOpen, CalendarRange, Moon, Sun, Archive } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetInstrumentSummary } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
@@ -37,6 +37,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       ? [
           { href: "/instruments/new", icon: Wrench, label: "Yangi qo'shish" },
           { href: "/import", icon: FileUp, label: "Excel import" },
+          { href: "/archive", icon: Archive, label: "Arxiv" },
           { href: "/users", icon: Users, label: "Foydalanuvchilar" },
         ]
       : []),

@@ -13,4 +13,5 @@ export const InstrumentStatus = {
   active: 'active',
   due_soon: 'due_soon',
   overdue: 'overdue',
+  konservatsiya: 'konservatsiya',
 } as const;

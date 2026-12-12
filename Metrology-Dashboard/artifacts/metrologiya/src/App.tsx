@@ -19,6 +19,7 @@ import LoginPage from "@/pages/login";
 import UsersPage from "@/pages/users";
 import RequestsPage from "@/pages/requests";
 import AboutPage from "@/pages/about";
+import ArchivePage from "@/pages/archive";
 import PlanPage from "@/pages/plan";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { ThemeProvider } from "@/lib/theme";
@@ -53,6 +54,7 @@ function Router() {
             <Route path="/users" component={UsersPage} />
             <Route path="/requests" component={RequestsPage} />
             <Route path="/about" component={AboutPage} />
+            <Route path="/archive" component={ArchivePage} />
             <Route path="/workshops" component={Workshops} />
             <Route path="/workshops/:sex" component={WorkshopDetail} />
             <Route path="/instruments/:id" component={InstrumentDetail} />

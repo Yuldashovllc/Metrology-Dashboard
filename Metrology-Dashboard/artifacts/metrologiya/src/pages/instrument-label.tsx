@@ -42,6 +42,8 @@ export default function InstrumentLabel() {
       ? "#15803D"
       : instrument.status === "due_soon"
       ? "#B45309"
+      : instrument.status === "konservatsiya"
+      ? "#4B5563"
       : "#B91C1C";
 
   const statusLabel =
@@ -49,6 +51,8 @@ export default function InstrumentLabel() {
       ? "SOZ"
       : instrument.status === "due_soon"
       ? "MUDDAT YAQIN"
+      : instrument.status === "konservatsiya"
+      ? "KONSERVATSIYADA"
       : "MUDDATI O'TGAN";
 
   return (

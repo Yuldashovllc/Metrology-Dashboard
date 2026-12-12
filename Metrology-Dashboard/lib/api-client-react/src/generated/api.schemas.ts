@@ -17,6 +17,11 @@ export interface CalibrationHistory {
      * @nullable
      */
   izoh?: string | null;
+  /**
+     * Username of who made the change
+     * @nullable
+     */
+  changedBy?: string | null;
   /** When the change was recorded (ISO timestamp) */
   changedAt: string;
 }
@@ -32,6 +37,20 @@ export const InstrumentStatus = {
   active: 'active',
   due_soon: 'due_soon',
   overdue: 'overdue',
+  konservatsiya: 'konservatsiya',
+} as const;
+
+/**
+ * Instrument state; written-off instruments are hidden from lists
+ */
+export type InstrumentHolat = typeof InstrumentHolat[keyof typeof InstrumentHolat];
+
+
+export const InstrumentHolat = {
+  ishlatilmoqda: 'ishlatilmoqda',
+  tamirda: 'tamirda',
+  konservatsiyada: 'konservatsiyada',
+  hisobdan_chiqarilgan: 'hisobdan_chiqarilgan',
 } as const;
 
 export interface Instrument {
@@ -52,9 +71,63 @@ export interface Instrument {
      * @nullable
      */
   izoh?: string | null;
+  /**
+     * Instrument type (manometr, termometr, ...)
+     * @nullable
+     */
+  turi?: string | null;
+  /**
+     * Measuring range, free text (e.g. 0-1.6 MPa)
+     * @nullable
+     */
+  diapazon?: string | null;
+  /**
+     * Accuracy class or permissible error, free text
+     * @nullable
+     */
+  aniqlikSinfi?: string | null;
+  /**
+     * Last verification date (YYYY-MM-DD)
+     * @nullable
+     */
+  oxirgiQiyoslov?: string | null;
+  /**
+     * Verification interval in months
+     * @nullable
+     */
+  mpiOy?: number | null;
+  /**
+     * Verification certificate number
+     * @nullable
+     */
+  guvohnomaRaqami?: string | null;
+  /**
+     * Organization that performed the verification
+     * @nullable
+     */
+  tashkilot?: string | null;
+  /** Instrument state; written-off instruments are hidden from lists */
+  holat: InstrumentHolat;
+  /**
+     * When the instrument was written off (null if in use)
+     * @nullable
+     */
+  hisobdanChiqarilganAt?: string | null;
   /** Record creation timestamp */
   createdAt: string;
 }
+
+/**
+ * Write-off is a separate action (DELETE)
+ */
+export type InstrumentInputHolat = typeof InstrumentInputHolat[keyof typeof InstrumentInputHolat];
+
+
+export const InstrumentInputHolat = {
+  ishlatilmoqda: 'ishlatilmoqda',
+  tamirda: 'tamirda',
+  konservatsiyada: 'konservatsiyada',
+} as const;
 
 export interface InstrumentInput {
   /** @minLength 1 */
@@ -66,7 +139,58 @@ export interface InstrumentInput {
   /** @minLength 1 */
   sex: string;
   izoh?: string;
+  /**
+     * Instrument type (manometr, termometr, ...)
+     * @nullable
+     */
+  turi?: string | null;
+  /**
+     * Measuring range, free text (e.g. 0-1.6 MPa)
+     * @nullable
+     */
+  diapazon?: string | null;
+  /**
+     * Accuracy class or permissible error, free text
+     * @nullable
+     */
+  aniqlikSinfi?: string | null;
+  /**
+     * Last verification date (YYYY-MM-DD)
+     * @nullable
+     */
+  oxirgiQiyoslov?: string | null;
+  /**
+     * Verification interval in months
+     * @minimum 1
+     * @maximum 240
+     * @nullable
+     */
+  mpiOy?: number | null;
+  /**
+     * Verification certificate number
+     * @nullable
+     */
+  guvohnomaRaqami?: string | null;
+  /**
+     * Organization that performed the verification
+     * @nullable
+     */
+  tashkilot?: string | null;
+  /** Write-off is a separate action (DELETE) */
+  holat?: InstrumentInputHolat;
 }
+
+/**
+ * Write-off is a separate action (DELETE)
+ */
+export type InstrumentUpdateHolat = typeof InstrumentUpdateHolat[keyof typeof InstrumentUpdateHolat];
+
+
+export const InstrumentUpdateHolat = {
+  ishlatilmoqda: 'ishlatilmoqda',
+  tamirda: 'tamirda',
+  konservatsiyada: 'konservatsiyada',
+} as const;
 
 export interface InstrumentUpdate {
   /** @minLength 1 */
@@ -76,6 +200,45 @@ export interface InstrumentUpdate {
   keyingiQiyoslov?: string;
   sex?: string;
   izoh?: string;
+  /**
+     * Instrument type (manometr, termometr, ...)
+     * @nullable
+     */
+  turi?: string | null;
+  /**
+     * Measuring range, free text (e.g. 0-1.6 MPa)
+     * @nullable
+     */
+  diapazon?: string | null;
+  /**
+     * Accuracy class or permissible error, free text
+     * @nullable
+     */
+  aniqlikSinfi?: string | null;
+  /**
+     * Last verification date (YYYY-MM-DD)
+     * @nullable
+     */
+  oxirgiQiyoslov?: string | null;
+  /**
+     * Verification interval in months
+     * @minimum 1
+     * @maximum 240
+     * @nullable
+     */
+  mpiOy?: number | null;
+  /**
+     * Verification certificate number
+     * @nullable
+     */
+  guvohnomaRaqami?: string | null;
+  /**
+     * Organization that performed the verification
+     * @nullable
+     */
+  tashkilot?: string | null;
+  /** Write-off is a separate action (DELETE) */
+  holat?: InstrumentUpdateHolat;
 }
 
 export interface WorkshopSummary {
@@ -110,5 +273,6 @@ export const ListInstrumentsStatus = {
   active: 'active',
   due_soon: 'due_soon',
   overdue: 'overdue',
+  konservatsiya: 'konservatsiya',
 } as const;
 

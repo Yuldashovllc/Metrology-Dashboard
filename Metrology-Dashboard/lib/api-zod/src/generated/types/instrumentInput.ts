@@ -5,6 +5,7 @@
  * Metrologiya Nazorati API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { InstrumentInputHolat } from './instrumentInputHolat';
 
 export interface InstrumentInput {
   /** @minLength 1 */
@@ -16,4 +17,43 @@ export interface InstrumentInput {
   /** @minLength 1 */
   sex: string;
   izoh?: string;
+  /**
+     * Instrument type (manometr, termometr, ...)
+     * @nullable
+     */
+  turi?: string | null;
+  /**
+     * Measuring range, free text (e.g. 0-1.6 MPa)
+     * @nullable
+     */
+  diapazon?: string | null;
+  /**
+     * Accuracy class or permissible error, free text
+     * @nullable
+     */
+  aniqlikSinfi?: string | null;
+  /**
+     * Last verification date (YYYY-MM-DD)
+     * @nullable
+     */
+  oxirgiQiyoslov?: string | null;
+  /**
+     * Verification interval in months
+     * @minimum 1
+     * @maximum 240
+     * @nullable
+     */
+  mpiOy?: number | null;
+  /**
+     * Verification certificate number
+     * @nullable
+     */
+  guvohnomaRaqami?: string | null;
+  /**
+     * Organization that performed the verification
+     * @nullable
+     */
+  tashkilot?: string | null;
+  /** Write-off is a separate action (DELETE) */
+  holat?: InstrumentInputHolat;
 }

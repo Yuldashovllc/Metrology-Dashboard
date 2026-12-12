@@ -18,6 +18,11 @@ export interface CalibrationHistory {
      * @nullable
      */
   izoh?: string | null;
+  /**
+     * Username of who made the change
+     * @nullable
+     */
+  changedBy?: string | null;
   /** When the change was recorded (ISO timestamp) */
   changedAt: string;
 }
