@@ -74,7 +74,7 @@ router.post("/instruments/import", upload.single("file"), async (req, res): Prom
 
   const sheetName = wb.SheetNames[0];
   const ws = wb.Sheets[sheetName];
-  const raw = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { header: 1, defval: "" }) as unknown[][];
+  const raw = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: "" });
 
   if (raw.length < 2) {
     res.status(400).json({ error: "Faylda ma'lumot topilmadi (birinchi qator sarlavha bo'lishi kerak)." });
