@@ -38,6 +38,7 @@ A factory metrology control system for tracking instrument calibration deadlines
 - Auth: username + password, sessions in the `sessions` table (only the SHA-256 of the cookie token is stored), passwords hashed with Node `crypto.scrypt`. Cookie `metro_sid` is httpOnly, SameSite=Lax.
 - Roles: `admin` (bo'lim xodimi — full access, manages users) and `viewer` (sex vakili — read only). Every `/api` route except `/healthz` and `/auth/login` needs a session; POST/PATCH/DELETE need `admin`.
 - Requests (`requests` table, `/requests`): any signed-in user can create one; viewers see only their own; only `admin` changes status (yangi → qabul → bajarildi / rad) or deletes. The router is mounted before the admin-only write guard.
+- Department page (`/about`): static content in `artifacts/metrologiya/src/lib/department.ts` (tasks, services with legal basis, regulatory documents with a verified flag, contacts). Contacts are placeholders (`—`); edit that file to fill them in. Visible to every role.
 - Auth and request endpoints (`/auth/*`, `/users`, `/requests`) are not in `openapi.yaml` yet; the frontend calls them with plain `fetch` (`artifacts/metrologiya/src/lib/auth.tsx`).
 
 - Status (`active`, `due_soon`, `overdue`) and `qolganKun` (days remaining) are computed at query time on the server — not stored in DB — so they always reflect today's date accurately.
