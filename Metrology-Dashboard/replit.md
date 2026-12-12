@@ -70,3 +70,8 @@ A factory metrology control system for tracking instrument calibration deadlines
 ## Pointers
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+
+## Sexlar ro'yxati
+- Rasmiy sexlar bitta joyda: `lib/db/src/sexlar.ts` (`SEXLAR`). Server ishga tushganda ularni `workshops` jadvaliga yozadi, formalar ro'yxatni `GET /api/workshops/official` dan oladi.
+- Yangi asbob faqat ro'yxatdagi sex bilan qo'shiladi; Excel importda ruscha yoki qisqa nom ham taniladi (`normalizeSex`), tanilmagan qator saqlanmaydi.
+- Eski nomli asboblar "Sexlar" sahifasida belgilanadi; admin ularni `POST /api/workshops/rename` orqali rasmiy sexga ko'chiradi (asboblar va so'rovlar birga).

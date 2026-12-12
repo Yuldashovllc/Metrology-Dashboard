@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
 import * as XLSX from "xlsx";
-import { db, instrumentsTable, calibrationHistoryTable, workshopsTable } from "@workspace/db";
+import { db, instrumentsTable, calibrationHistoryTable, workshopsTable, isRasmiySex } from "@workspace/db";
 import {
   ListInstrumentsQueryParams,
   CreateInstrumentBody,
@@ -12,6 +12,8 @@ import {
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
+
+const SEX_XATO = "Sex ro'yxatdagi sexlardan biri bo'lishi kerak.";
 
 function computeStatus(keyingiQiyoslov: string): { status: string; qolganKun: number } {
   const today = new Date();
@@ -170,6 +172,8 @@ router.get("/instruments/workshops", async (_req, res): Promise<void> => {
   const workshopOrder = new Map(allWorkshops.map((w, i) => [w.name, i]));
   const result = Array.from(map.entries())
     .map(([sex, counts]) => ({ sex, ...counts }))
+    // Jadvalda qolgan eski, bo'sh nomlarni ko'rsatmaymiz; rasmiy sexlar bo'sh bo'lsa ham chiqadi.
+    .filter((w) => w.total > 0 || isRasmiySex(w.sex))
     .sort((a, b) => {
       const ai = workshopOrder.get(a.sex) ?? 999;
       const bi = workshopOrder.get(b.sex) ?? 999;
@@ -234,6 +238,10 @@ router.post("/instruments", async (req, res): Promise<void> => {
   const parsed = CreateInstrumentBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  if (!isRasmiySex(parsed.data.sex)) {
+    res.status(400).json({ error: SEX_XATO });
     return;
   }
 
@@ -326,6 +334,12 @@ router.patch("/instruments/:id", async (req, res): Promise<void> => {
 
   if (!existing) {
     res.status(404).json({ error: "Instrument not found" });
+    return;
+  }
+
+  // Eski nomli asbobni boshqa maydonlari uchun saqlash mumkin; sex faqat ro'yxatdagisiga o'zgaradi.
+  if (parsed.data.sex !== undefined && parsed.data.sex !== existing.sex && !isRasmiySex(parsed.data.sex)) {
+    res.status(400).json({ error: SEX_XATO });
     return;
   }
 

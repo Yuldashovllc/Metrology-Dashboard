@@ -31,6 +31,7 @@ import { ArrowLeft, Save, Trash2, Loader2, Info, History, ArrowRight, QrCode, Cl
 import { QRCodeSVG } from "qrcode.react";
 import { InstrumentStatus } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
+import { SexSelect } from "@/lib/sexlar";
 
 export default function InstrumentDetail() {
   const { id } = useParams();
@@ -226,9 +227,11 @@ export default function InstrumentDetail() {
                   <FormItem>
                     <FormLabel className="text-xs font-medium text-[color:var(--c-6e6e73)] uppercase tracking-wide">Sex / Bo'lim</FormLabel>
                     <FormControl>
-                      <input 
-                        type="text" 
-                        {...field} 
+                      <SexSelect
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        name={field.name}
                         className="w-full px-4 py-2 bg-[color:var(--c-f5f5f7)] text-[color:var(--c-1d1d1f)] text-sm rounded-lg border-none focus:ring-2 focus:ring-[color:var(--c-0071e3)] focus:bg-[color:var(--surface)] outline-none transition-all"
                       />
                     </FormControl>

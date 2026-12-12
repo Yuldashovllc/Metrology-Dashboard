@@ -2,6 +2,7 @@ import app from "./app";
 import { logger } from "./lib/logger";
 import { startScheduler } from "./lib/scheduler";
 import { ensureInitialAdmin, purgeExpiredSessions } from "./lib/auth";
+import { ensureWorkshops } from "./lib/workshops";
 
 const rawPort = process.env["PORT"];
 
@@ -20,8 +21,9 @@ if (Number.isNaN(port) || port <= 0) {
 try {
   await ensureInitialAdmin();
   await purgeExpiredSessions();
+  await ensureWorkshops();
 } catch (err) {
-  logger.error({ err }, "Foydalanuvchilar jadvalini tekshirib bo'lmadi. `pnpm --filter @workspace/db run push` bajarilganmi?");
+  logger.error({ err }, "Foydalanuvchilar yoki sexlar jadvalini tekshirib bo'lmadi. `pnpm --filter @workspace/db run push` bajarilganmi?");
   process.exit(1);
 }
 setInterval(() => {

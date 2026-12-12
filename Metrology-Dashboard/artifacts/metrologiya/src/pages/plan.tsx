@@ -5,6 +5,7 @@ import type { Instrument } from "@workspace/api-client-react";
 import { Loader2, Download, CalendarRange } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import { formatDateUz } from "@/lib/utils";
+import { ESKI_NOM, useSexlar } from "@/lib/sexlar";
 
 const MONTHS = [
   "Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun",
@@ -49,9 +50,14 @@ export default function PlanPage() {
   const [sex, setSex] = useState("all");
   const [selected, setSelected] = useState<string | null>(null);
 
-  const sexes = useMemo(
-    () => Array.from(new Set((instruments ?? []).map((i) => i.sex))).sort((a, b) => a.localeCompare(b)),
-    [instruments],
+  const sexlar = useSexlar();
+  // Avval rasmiy sexlar, keyin bazada qolgan eski nomlar (belgi bilan).
+  const eskiSexlar = useMemo(
+    () =>
+      Array.from(new Set((instruments ?? []).map((i) => i.sex)))
+        .filter((s) => sexlar.length > 0 && !sexlar.includes(s))
+        .sort((a, b) => a.localeCompare(b)),
+    [instruments, sexlar],
   );
 
   const { buckets, later } = useMemo(() => {
@@ -109,8 +115,11 @@ export default function PlanPage() {
             aria-label="Sex bo'yicha saralash"
           >
             <option value="all">Barcha sexlar</option>
-            {sexes.map((s) => (
+            {sexlar.map((s) => (
               <option key={s} value={s}>{s}</option>
+            ))}
+            {eskiSexlar.map((s) => (
+              <option key={s} value={s}>{s + ESKI_NOM}</option>
             ))}
           </select>
           <button
