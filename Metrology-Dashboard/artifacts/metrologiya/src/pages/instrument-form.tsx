@@ -3,7 +3,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCreateInstrument, getListInstrumentsQueryKey, getGetInstrumentSummaryQueryKey } from "@workspace/api-client-react";
-import { instrumentSchema, type InstrumentFormValues, apiErrorText } from "@/lib/utils";
+import { instrumentSchema, type InstrumentFormValues, apiErrorText, BOSH_FORMA, formaToApi } from "@/lib/utils";
+import { KartaMaydonlari } from "@/components/karta-maydonlari";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Save } from "lucide-react";
@@ -17,17 +18,11 @@ export default function InstrumentForm() {
 
   const form = useForm<InstrumentFormValues>({
     resolver: zodResolver(instrumentSchema),
-    defaultValues: {
-      nomi: "",
-      zavodRaqami: "",
-      sex: "",
-      keyingiQiyoslov: "",
-      izoh: "",
-    }
+    defaultValues: BOSH_FORMA,
   });
 
   const onSubmit = (data: InstrumentFormValues) => {
-    createInstrument.mutate({ data }, {
+    createInstrument.mutate({ data: formaToApi(data) }, {
       onSuccess: () => {
         toast({ title: "Muvaffaqiyatli", description: "Yangi asbob qo'shildi." });
         queryClient.invalidateQueries({ queryKey: getListInstrumentsQueryKey() });
@@ -158,6 +153,8 @@ export default function InstrumentForm() {
                 </FormItem>
               )}
             />
+
+            <KartaMaydonlari control={form.control} setValue={form.setValue} />
 
             <div className="flex justify-end gap-3 pt-4 border-t border-[color:var(--c-e5e5ea)]">
               <button 

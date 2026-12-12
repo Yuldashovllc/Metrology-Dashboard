@@ -1,19 +1,72 @@
 import { Router, type IRouter } from "express";
 import multer from "multer";
 import ExcelJS from "exceljs";
-import { db, instrumentsTable, normalizeSex, SEXLAR } from "@workspace/db";
+import {
+  db,
+  instrumentsTable,
+  normalizeSex,
+  SEXLAR,
+  HOLAT_ISHLATILMOQDA,
+  HOLAT_TAMIRDA,
+  HOLAT_KONSERVATSIYADA,
+} from "@workspace/db";
+import { addMonths, todayInTz } from "../lib/status";
 import { logger } from "../lib/logger";
 import { addSheet, readFirstSheet, workbookBuffer } from "../lib/excel";
 
 const router: IRouter = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
-interface ImportRow {
-  nomi: string;
-  zavodRaqami: string;
-  sex: string;
-  keyingiQiyoslov: string;
-  izoh?: string;
+type ImportRow = typeof instrumentsTable.$inferInsert;
+
+type Maydon =
+  | "nomi" | "zavodRaqami" | "sex" | "keyingiQiyoslov" | "izoh"
+  | "turi" | "diapazon" | "aniqlikSinfi" | "oxirgiQiyoslov" | "mpiOy" | "guvohnomaRaqami" | "tashkilot" | "holat";
+
+// Sarlavhani maydonga moslash. Tartib muhim: aniqrog'i oldin turadi
+// ("Guvohnoma raqami" zavod raqamiga, "Asbob holati" asbob nomiga tushib qolmasin).
+const SARLAVHA_QOIDALARI: [Maydon, RegExp][] = [
+  ["oxirgiQiyoslov", /oxirgi|последн/],
+  ["keyingiQiyoslov", /keyingi|следующ/],
+  ["guvohnomaRaqami", /guvohnoma|sertifikat|свидетельств|сертификат/],
+  ["mpiOy", /\bmpi\b|мпи|interval|интервал/],
+  ["aniqlikSinfi", /aniqlik|класс|точност/],
+  ["diapazon", /diapazon|диапазон/],
+  ["tashkilot", /tashkilot|организац/],
+  ["turi", /\bturi\b|\bтип\b/],
+  ["holat", /holat|состояни/],
+  ["izoh", /izoh|note|примечан/],
+  ["zavodRaqami", /zavod|raqam|заводск/],
+  ["sex", /\bsex\b|bo.?lim|цех/],
+  ["nomi", /nomi|asbob|наименован/],
+  ["keyingiQiyoslov", /qiyoslov|sana|date|дата/],
+];
+
+function sarlavhaXaritasi(headers: string[]): Partial<Record<Maydon, number>> {
+  const map: Partial<Record<Maydon, number>> = {};
+  headers.forEach((h, i) => {
+    for (const [maydon, re] of SARLAVHA_QOIDALARI) {
+      if (re.test(h)) {
+        if (map[maydon] === undefined) map[maydon] = i;
+        return;
+      }
+    }
+  });
+  return map;
+}
+
+function parseHolat(val: string): string | null | "xato" {
+  const t = val.trim().toLowerCase();
+  if (!t || t.startsWith("ishlat") || t.startsWith("эксплуат")) return null;
+  if (t.includes("ta'mir") || t.includes("tamir") || t.includes("ta’mir") || t.includes("ремонт")) return HOLAT_TAMIRDA;
+  if (t.includes("konserv") || t.includes("консерв")) return HOLAT_KONSERVATSIYADA;
+  return "xato";
+}
+
+function parseMpi(val: unknown): number | null | "xato" {
+  if (val === null || val === undefined || String(val).trim() === "") return null;
+  const n = typeof val === "number" ? val : Number(String(val).trim().replace(/\s*(oy|мес.*)$/i, ""));
+  return Number.isInteger(n) && n >= 1 && n <= 240 ? n : "xato";
 }
 
 function ymd(d: Date): string {
@@ -48,16 +101,38 @@ router.get("/instruments/import/template", async (_req, res): Promise<void> => {
     wb,
     {
       name: "Shablon",
-      headers: ["Asbob Nomi", "Zavod Raqami", "Sex / Bo'lim", "Keyingi Qiyoslov (YYYY-MM-DD)", "Izoh (ixtiyoriy)"],
-      rows: [
-        ["Manometr", "M-102", SEXLAR[0], "2026-12-01", ""],
-        ["Termometr", "T-505", SEXLAR[4], "2026-08-15", "Yirik ta'mirlashdan keyin"],
+      headers: [
+        "Asbob Nomi", "Zavod Raqami", "Sex / Bo'lim", "Keyingi Qiyoslov (YYYY-MM-DD)", "Izoh",
+        "Turi", "Diapazon", "Aniqlik Sinfi", "Oxirgi Qiyoslov (YYYY-MM-DD)", "MPI (oy)", "Guvohnoma Raqami", "Tashkilot", "Asbob Holati",
       ],
-      widths: [28, 18, 42, 28, 30],
+      rows: [
+        ["Manometr", "M-102", SEXLAR[0], "2027-06-01", "", "Manometr", "0–1,6 MPa", "1,5", "2026-06-01", 12, "", "", "Ishlatilmoqda"],
+        ["Termometr", "T-505", SEXLAR[4], "", "Keyingi sana bo'sh: oxirgi qiyoslov + MPI dan hisoblanadi", "Termometr", "0–100 °C", "±0,5 °C", "2026-03-15", 24, "", "", "Konservatsiyada"],
+      ],
+      widths: [28, 18, 42, 28, 30, 16, 16, 14, 28, 10, 20, 26, 18],
     },
     "0F172A",
   );
   addSheet(wb, { name: "Sexlar", headers: ["Ruxsat etilgan sex nomlari"], rows: SEXLAR.map((n) => [n]), widths: [46] }, "0F172A");
+  addSheet(
+    wb,
+    {
+      name: "Ko'rsatma",
+      headers: ["Ustun", "Majburiymi", "Izoh"],
+      rows: [
+        ["Asbob Nomi", "Ha", ""],
+        ["Zavod Raqami", "Ha", "Nom + zavod raqami tizimda bo'lsa, qator o'tkazib yuboriladi"],
+        ["Sex / Bo'lim", "Ha", "\"Sexlar\" varag'idagi nomlardan biri"],
+        ["Keyingi Qiyoslov", "Ha*", "*Bo'sh bo'lsa, Oxirgi Qiyoslov + MPI dan hisoblanadi"],
+        ["Oxirgi Qiyoslov", "Yo'q", "Bugundan keyin bo'lmasin"],
+        ["MPI (oy)", "Yo'q", "Qiyoslashlararo interval, 1–240 oy"],
+        ["Asbob Holati", "Yo'q", "Ishlatilmoqda (bo'sh bo'lsa ham), Ta'mirda yoki Konservatsiyada"],
+        ["Turi, Diapazon, Aniqlik Sinfi, Guvohnoma Raqami, Tashkilot, Izoh", "Yo'q", "Erkin matn"],
+      ],
+      widths: [40, 12, 70],
+    },
+    "0F172A",
+  );
   const buf = await workbookBuffer(wb);
   res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   res.setHeader("Content-Disposition", 'attachment; filename="metrologiya-shablon.xlsx"');
@@ -83,14 +158,12 @@ router.post("/instruments/import", upload.single("file"), async (req, res): Prom
     return;
   }
 
-  const headers = (raw[0] as unknown[]).map((h) => String(h).trim().toLowerCase());
-  const colNomi = headers.findIndex((h) => h.includes("nomi") || h.includes("asbob"));
-  const colZavod = headers.findIndex((h) => h.includes("zavod") || h.includes("raqam"));
-  const colSex = headers.findIndex((h) => h.includes("sex") || h.includes("bo'lim") || h.includes("bolim"));
-  const colSana = headers.findIndex((h) => h.includes("qiyoslov") || h.includes("sana") || h.includes("date"));
-  const colIzoh = headers.findIndex((h) => h.includes("izoh") || h.includes("note"));
+  const headers = (raw[0] as unknown[]).map((h) => String(h ?? "").trim().toLowerCase());
+  const col = sarlavhaXaritasi(headers);
+  const cell = (row: unknown[], m: Maydon): unknown => (col[m] === undefined ? undefined : row[col[m]!]);
+  const text = (row: unknown[], m: Maydon): string => String(cell(row, m) ?? "").trim();
 
-  if (colNomi === -1 || colZavod === -1 || colSex === -1 || colSana === -1) {
+  if (col.nomi === undefined || col.zavodRaqami === undefined || col.sex === undefined || col.keyingiQiyoslov === undefined) {
     res.status(400).json({
       error: "Sarlavhalar topilmadi. Shablon fayldan foydalaning: 'Asbob Nomi', 'Zavod Raqami', 'Sex / Bo'lim', 'Keyingi Qiyoslov'.",
     });
@@ -105,15 +178,16 @@ router.post("/instruments/import", upload.single("file"), async (req, res): Prom
   const existing = await db.select({ nomi: instrumentsTable.nomi, zavodRaqami: instrumentsTable.zavodRaqami }).from(instrumentsTable);
   const seen = new Set(existing.map((r) => key(r.nomi, r.zavodRaqami)));
   let duplicates = 0;
+  const today = todayInTz();
   const inFile = new Set<string>();
 
   for (let i = 1; i < raw.length; i++) {
     const row = raw[i] as unknown[];
-    const nomi = String(row[colNomi] ?? "").trim();
-    const zavodRaqami = String(row[colZavod] ?? "").trim();
-    const sex = String(row[colSex] ?? "").trim();
-    const rawSana = row[colSana];
-    const izoh = colIzoh !== -1 ? String(row[colIzoh] ?? "").trim() : "";
+    const nomi = text(row, "nomi");
+    const zavodRaqami = text(row, "zavodRaqami");
+    const sex = text(row, "sex");
+    const rawSana = cell(row, "keyingiQiyoslov");
+    const izoh = text(row, "izoh");
 
     if (!nomi && !zavodRaqami && !sex) continue;
 
@@ -126,9 +200,44 @@ router.post("/instruments/import", upload.single("file"), async (req, res): Prom
       continue;
     }
 
-    const keyingiQiyoslov = parseDate(rawSana);
+    const rawOxirgi = cell(row, "oxirgiQiyoslov");
+    const oxirgiQiyoslov = rawOxirgi === undefined || String(rawOxirgi ?? "").trim() === "" ? null : parseDate(rawOxirgi);
+    if (oxirgiQiyoslov === null && rawOxirgi !== undefined && String(rawOxirgi ?? "").trim() !== "") {
+      errors.push(`Qator ${i + 1} (${nomi}): Oxirgi qiyoslov sanasi noto'g'ri.`);
+      continue;
+    }
+    if (oxirgiQiyoslov && oxirgiQiyoslov > today) {
+      errors.push(`Qator ${i + 1} (${nomi}): Oxirgi qiyoslov sanasi kelajakda.`);
+      continue;
+    }
+    const mpiOy = parseMpi(cell(row, "mpiOy"));
+    if (mpiOy === "xato") {
+      errors.push(`Qator ${i + 1} (${nomi}): MPI 1 dan 240 oygacha butun son bo'lishi kerak.`);
+      continue;
+    }
+    const holat = parseHolat(text(row, "holat"));
+    if (holat === "xato") {
+      errors.push(`Qator ${i + 1} (${nomi}): Asbob holati noma'lum. Ishlatilmoqda, Ta'mirda yoki Konservatsiyada deb yozing.`);
+      continue;
+    }
+
+    const sanaBosh = rawSana === undefined || rawSana === null || String(rawSana).trim() === "";
+    let keyingiQiyoslov: string | null;
+    if (sanaBosh && oxirgiQiyoslov && mpiOy) {
+      keyingiQiyoslov = addMonths(oxirgiQiyoslov, mpiOy);
+    } else {
+      keyingiQiyoslov = parseDate(rawSana);
+    }
     if (!keyingiQiyoslov) {
-      errors.push(`Qator ${i + 1} (${nomi}): Sana formati noto'g'ri. YYYY-MM-DD yoki DD.MM.YYYY formatida kiriting.`);
+      errors.push(
+        sanaBosh
+          ? `Qator ${i + 1} (${nomi}): Keyingi qiyoslov sanasi bo'sh. Uni yozing yoki Oxirgi qiyoslov va MPI ni to'ldiring.`
+          : `Qator ${i + 1} (${nomi}): Sana formati noto'g'ri. YYYY-MM-DD yoki DD.MM.YYYY formatida kiriting.`,
+      );
+      continue;
+    }
+    if (oxirgiQiyoslov && oxirgiQiyoslov >= keyingiQiyoslov) {
+      errors.push(`Qator ${i + 1} (${nomi}): Keyingi qiyoslov sanasi oxirgi qiyoslovdan keyin bo'lishi kerak.`);
       continue;
     }
 
@@ -145,7 +254,21 @@ router.post("/instruments/import", upload.single("file"), async (req, res): Prom
     seen.add(k);
     inFile.add(k);
 
-    rows.push({ nomi, zavodRaqami, sex: sexNomi, keyingiQiyoslov, izoh: izoh || undefined });
+    rows.push({
+      nomi,
+      zavodRaqami,
+      sex: sexNomi,
+      keyingiQiyoslov,
+      izoh: izoh || null,
+      turi: text(row, "turi").slice(0, 200) || null,
+      diapazon: text(row, "diapazon").slice(0, 200) || null,
+      aniqlikSinfi: text(row, "aniqlikSinfi").slice(0, 200) || null,
+      oxirgiQiyoslov,
+      mpiOy,
+      guvohnomaRaqami: text(row, "guvohnomaRaqami").slice(0, 200) || null,
+      tashkilot: text(row, "tashkilot").slice(0, 200) || null,
+      holat: holat ?? HOLAT_ISHLATILMOQDA,
+    });
   }
 
   if (rows.length === 0) {

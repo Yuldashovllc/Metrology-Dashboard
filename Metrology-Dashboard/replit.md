@@ -83,3 +83,11 @@ A factory metrology control system for tracking instrument calibration deadlines
 - Arxiv: `GET /api/instruments/archive`, sahifa `/archive` (admin menyusida). Tiklash: `POST /api/instruments/:id/restore`. Arxivdagi asbobni PATCH qilib bo'lmaydi (409).
 - Bir xil nom + zavod raqami (katta-kichik harf va bo'shliqlar hisobga olinmaydi) ikkinchi marta qo'shilmaydi: POST va PATCH 409 qaytaradi, Excel import esa takroriy qatorni o'tkazib yuboradi va `duplicates` sonini qaytaradi.
 - `calibration_history.changed_by` kim o'zgartirganini saqlaydi. Eski yozuvlarda bo'sh bo'ladi.
+
+## Asbob kartasi
+- Ixtiyoriy maydonlar: `turi`, `diapazon`, `aniqlik_sinfi`, `oxirgi_qiyoslov` (date), `mpi_oy` (qiyoslashlararo interval, 1–240 oy), `guvohnoma_raqami`, `tashkilot`. Formada umumiy komponent: `artifacts/metrologiya/src/components/karta-maydonlari.tsx`.
+- Oxirgi qiyoslash va MPI kiritilsa, forma keyingi sanani taklif qiladi (oy qo'shish, oy oxiri qisqartiriladi: 31-yanvar + 1 oy = 28/29-fevral). Excel importda keyingi sana bo'sh bo'lsa, shu yo'l bilan hisoblanadi.
+- Tekshiruvlar: oxirgi qiyoslash bugundan keyin bo'lmaydi va keyingi sanadan oldin bo'lishi kerak.
+- `holat` qiymatlari: `ishlatilmoqda`, `tamirda`, `konservatsiyada` (formada tanlanadi) va `hisobdan_chiqarilgan` (faqat DELETE orqali). Holat o'zgarishi tarixga yoziladi.
+- Konservatsiyadagi asbobning `status` qiymati `konservatsiya`: u yaqinlashgan/muddati o'tgan sanog'iga, xatga va 12 oylik rejaga kirmaydi, lekin ro'yxatda ko'rinadi.
+- Excel import sarlavhalarni nomi bo'yicha taniydi (`SARLAVHA_QOIDALARI` in `routes/import.ts`), shuning uchun eksport fayli ham qayta import qilinadi. Shablonda "Ko'rsatma" varag'i bor.

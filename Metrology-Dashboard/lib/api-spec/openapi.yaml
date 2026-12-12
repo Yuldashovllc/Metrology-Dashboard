@@ -38,7 +38,7 @@ paths:
           required: false
           schema:
             type: string
-            enum: [active, due_soon, overdue]
+            enum: [active, due_soon, overdue, konservatsiya]
         - name: search
           in: query
           required: false
@@ -292,16 +292,37 @@ components:
           description: Workshop/section name
         status:
           type: string
-          enum: [active, due_soon, overdue]
+          enum: [active, due_soon, overdue, konservatsiya]
         qolganKun:
           type: integer
           description: Days remaining until next calibration (negative if overdue)
         izoh:
           type: ["string", "null"]
           description: Notes/remarks
+        turi:
+          type: ["string", "null"]
+          description: Instrument type (manometr, termometr, ...)
+        diapazon:
+          type: ["string", "null"]
+          description: Measuring range, free text (e.g. 0-1.6 MPa)
+        aniqlikSinfi:
+          type: ["string", "null"]
+          description: Accuracy class or permissible error, free text
+        oxirgiQiyoslov:
+          type: ["string", "null"]
+          description: Last verification date (YYYY-MM-DD)
+        mpiOy:
+          type: ["integer", "null"]
+          description: Verification interval in months
+        guvohnomaRaqami:
+          type: ["string", "null"]
+          description: Verification certificate number
+        tashkilot:
+          type: ["string", "null"]
+          description: Organization that performed the verification
         holat:
           type: string
-          enum: [ishlatilmoqda, hisobdan_chiqarilgan]
+          enum: [ishlatilmoqda, tamirda, konservatsiyada, hisobdan_chiqarilgan]
           description: Instrument state; written-off instruments are hidden from lists
         hisobdanChiqarilganAt:
           type: ["string", "null"]
@@ -332,6 +353,33 @@ components:
           minLength: 1
         izoh:
           type: string
+        turi:
+          type: ["string", "null"]
+          description: Instrument type (manometr, termometr, ...)
+        diapazon:
+          type: ["string", "null"]
+          description: Measuring range, free text (e.g. 0-1.6 MPa)
+        aniqlikSinfi:
+          type: ["string", "null"]
+          description: Accuracy class or permissible error, free text
+        oxirgiQiyoslov:
+          type: ["string", "null"]
+          description: Last verification date (YYYY-MM-DD)
+        mpiOy:
+          type: ["integer", "null"]
+          minimum: 1
+          maximum: 240
+          description: Verification interval in months
+        guvohnomaRaqami:
+          type: ["string", "null"]
+          description: Verification certificate number
+        tashkilot:
+          type: ["string", "null"]
+          description: Organization that performed the verification
+        holat:
+          type: string
+          enum: [ishlatilmoqda, tamirda, konservatsiyada]
+          description: Write-off is a separate action (DELETE)
 
     InstrumentUpdate:
       type: object
@@ -348,6 +396,33 @@ components:
           type: string
         izoh:
           type: string
+        turi:
+          type: ["string", "null"]
+          description: Instrument type (manometr, termometr, ...)
+        diapazon:
+          type: ["string", "null"]
+          description: Measuring range, free text (e.g. 0-1.6 MPa)
+        aniqlikSinfi:
+          type: ["string", "null"]
+          description: Accuracy class or permissible error, free text
+        oxirgiQiyoslov:
+          type: ["string", "null"]
+          description: Last verification date (YYYY-MM-DD)
+        mpiOy:
+          type: ["integer", "null"]
+          minimum: 1
+          maximum: 240
+          description: Verification interval in months
+        guvohnomaRaqami:
+          type: ["string", "null"]
+          description: Verification certificate number
+        tashkilot:
+          type: ["string", "null"]
+          description: Organization that performed the verification
+        holat:
+          type: string
+          enum: [ishlatilmoqda, tamirda, konservatsiyada]
+          description: Write-off is a separate action (DELETE)
 
     WorkshopSummary:
       type: object

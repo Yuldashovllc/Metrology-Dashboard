@@ -12,7 +12,7 @@ router.get("/notifications/status", async (_req, res): Promise<void> => {
   let overdue = 0;
   let dueSoon = 0;
   for (const row of rows) {
-    const { status } = computeStatus(row.keyingiQiyoslov);
+    const { status } = computeStatus(row.keyingiQiyoslov, row.holat);
     if (status === "overdue") overdue++;
     else if (status === "due_soon") dueSoon++;
   }

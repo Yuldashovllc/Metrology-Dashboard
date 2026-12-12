@@ -5,12 +5,14 @@ const STATUS_LABELS: Record<string, string> = {
   active: "Soz",
   due_soon: "Yaqinlashmoqda",
   overdue: "Muddati o'tgan",
+  konservatsiya: "Konservatsiyada",
 };
 
 const STATUS_COLORS: Record<string, string> = {
   active: "#d1fae5",
   due_soon: "#fef3c7",
   overdue: "#fee2e2",
+  konservatsiya: "#f3f4f6",
 };
 
 function formatDate(dateStr: string) {
