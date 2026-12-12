@@ -1,5 +1,4 @@
 // Bo'lim haqidagi ma'lumotlar. Matnni o'zgartirish uchun shu faylni tahrirlang.
-// Aloqa bo'limidagi "—" belgilarini haqiqiy ma'lumot bilan almashtiring.
 
 export interface DeptService {
   title: string;
@@ -120,8 +119,7 @@ export const NORM_DOCS: NormDoc[] = [
   },
 ];
 
+// Yangi kontakt qo'shish uchun shu ro'yxatga yana bitta { title, lines } yozing.
 export const DEPT_CONTACTS: Contact[] = [
-  { title: "Bo'lim boshlig'i", lines: ["F.I.Sh.: —", "Ichki tel.: —"] },
-  { title: "Qiyoslash guruhi", lines: ["Ichki tel.: —", "E-pochta: —"] },
-  { title: "Ish vaqti", lines: ["Dushanba–juma, —", "Bino, xona: —"] },
+  { title: "Yetakchi mutaxassis", lines: ["Yuldashov Ruslan", "Tel.: +998 97 655 88 89"] },
 ];
