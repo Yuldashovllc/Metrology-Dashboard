@@ -2,9 +2,18 @@ import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { z } from "zod";
 import { format, parseISO } from "date-fns";
+import type { QueryClient } from "@tanstack/react-query";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
+}
+
+// Asbob o'zgarganda unga bog'liq hamma ro'yxatlarni yangilaydi:
+// ro'yxat, sahifa, sexlar, umumiy sonlar, arxiv va karta.
+export function refreshInstruments(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({
+    predicate: (q) => typeof q.queryKey[0] === "string" && q.queryKey[0].startsWith("/api/instruments"),
+  });
 }
 
 export const instrumentSchema = z.object({

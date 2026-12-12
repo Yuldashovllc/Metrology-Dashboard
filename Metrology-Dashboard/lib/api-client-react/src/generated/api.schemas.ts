@@ -250,6 +250,14 @@ export interface WorkshopSummary {
   overdue: number;
 }
 
+export interface InstrumentPage {
+  items: Instrument[];
+  /** Number of instruments matching the filters */
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 export interface InstrumentSummary {
   total: number;
   active: number;
@@ -270,6 +278,34 @@ export type ListInstrumentsStatus = typeof ListInstrumentsStatus[keyof typeof Li
 
 
 export const ListInstrumentsStatus = {
+  active: 'active',
+  due_soon: 'due_soon',
+  overdue: 'overdue',
+  konservatsiya: 'konservatsiya',
+} as const;
+
+export type ListInstrumentsPageParams = {
+status?: ListInstrumentsPageStatus;
+search?: string;
+/**
+ * Workshop/section filter
+ */
+sex?: string;
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+/**
+ * @minimum 0
+ */
+offset?: number;
+};
+
+export type ListInstrumentsPageStatus = typeof ListInstrumentsPageStatus[keyof typeof ListInstrumentsPageStatus];
+
+
+export const ListInstrumentsPageStatus = {
   active: 'active',
   due_soon: 'due_soon',
   overdue: 'overdue',

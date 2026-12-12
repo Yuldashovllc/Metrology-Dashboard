@@ -1,5 +1,4 @@
-import { ne } from "drizzle-orm";
-import { db, instrumentsTable, HOLAT_HISOBDAN_CHIQARILGAN, HOLAT_KONSERVATSIYADA } from "@workspace/db";
+import { HOLAT_KONSERVATSIYADA } from "@workspace/db";
 
 // Zavod vaqt mintaqasi. Server qayerda ishlashidan qat'i nazar (Replit — UTC),
 // "bugun" va xat yuborish soati shu mintaqa bo'yicha hisoblanadi.
@@ -41,9 +40,4 @@ export function addMonths(ymd: string, months: number): string {
   const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
   target.setUTCDate(Math.min(d, lastDay));
   return target.toISOString().slice(0, 10);
-}
-
-// Hisobdan chiqarilmagan (ishlatilayotgan) asboblar.
-export function activeInstruments() {
-  return db.select().from(instrumentsTable).where(ne(instrumentsTable.holat, HOLAT_HISOBDAN_CHIQARILGAN));
 }

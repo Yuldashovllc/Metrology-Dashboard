@@ -10,7 +10,7 @@ import {
 import { Archive, Loader2, RotateCcw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
-import { apiErrorText } from "@/lib/utils";
+import { apiErrorText, refreshInstruments } from "@/lib/utils";
 
 // Hisobdan chiqarilgan asboblar. Ular o'chirilmaydi: tarixi saqlanadi va qayta tiklash mumkin.
 export default function ArchivePage() {
@@ -25,7 +25,7 @@ export default function ArchivePage() {
       onSuccess: () => {
         toast({ title: "Qayta tiklandi", description: `${nomi} yana ishlatilayotganlar ro'yxatida.` });
         queryClient.invalidateQueries({ queryKey: getListArchivedInstrumentsQueryKey() });
-        queryClient.invalidateQueries({ queryKey: getListInstrumentsQueryKey() });
+        void refreshInstruments(queryClient);
         queryClient.invalidateQueries({ queryKey: getGetInstrumentSummaryQueryKey() });
       },
       onError: (err) => {

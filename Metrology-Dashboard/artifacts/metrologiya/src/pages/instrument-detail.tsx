@@ -15,7 +15,7 @@ import {
   getGetInstrumentQueryKey,
   getGetInstrumentHistoryQueryKey,
 } from "@workspace/api-client-react";
-import { instrumentSchema, type InstrumentFormValues, formatDateUz, apiErrorText, BOSH_FORMA, formaToApi, apiToForma, HOLAT_NOMI } from "@/lib/utils";
+import { instrumentSchema, type InstrumentFormValues, formatDateUz, apiErrorText, BOSH_FORMA, formaToApi, apiToForma, HOLAT_NOMI, refreshInstruments } from "@/lib/utils";
 import { KartaMaydonlari } from "@/components/karta-maydonlari";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import {
@@ -99,7 +99,7 @@ export default function InstrumentDetail() {
     updateInstrument.mutate({ id: instrumentId, data: formaToApi(data) }, {
       onSuccess: () => {
         toast({ title: "Muvaffaqiyatli", description: "Ma'lumotlar yangilandi." });
-        queryClient.invalidateQueries({ queryKey: getListInstrumentsQueryKey() });
+        void refreshInstruments(queryClient);
         queryClient.invalidateQueries({ queryKey: getGetInstrumentSummaryQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetInstrumentQueryKey(instrumentId) });
         queryClient.invalidateQueries({ queryKey: getGetInstrumentHistoryQueryKey(instrumentId) });
@@ -111,7 +111,7 @@ export default function InstrumentDetail() {
   };
 
   const refreshAll = () => {
-    queryClient.invalidateQueries({ queryKey: getListInstrumentsQueryKey() });
+    void refreshInstruments(queryClient);
     queryClient.invalidateQueries({ queryKey: getGetInstrumentSummaryQueryKey() });
     queryClient.invalidateQueries({ queryKey: getListArchivedInstrumentsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetInstrumentQueryKey(instrumentId) });

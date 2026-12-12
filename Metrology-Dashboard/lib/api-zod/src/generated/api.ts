@@ -90,6 +90,53 @@ export const ListWorkshopsResponse = zod.array(ListWorkshopsResponseItem)
 
 
 /**
+ * Same filters as listInstruments, sorted by next calibration date (soonest first).
+ * @summary List instruments one page at a time
+ */
+export const listInstrumentsPageQueryLimitDefault = 50;
+export const listInstrumentsPageQueryLimitMax = 200;
+
+export const listInstrumentsPageQueryOffsetDefault = 0;
+export const listInstrumentsPageQueryOffsetMin = 0;
+
+
+
+export const ListInstrumentsPageQueryParams = zod.object({
+  "status": zod.enum(['active', 'due_soon', 'overdue', 'konservatsiya']).optional(),
+  "search": zod.coerce.string().optional(),
+  "sex": zod.coerce.string().optional().describe('Workshop\/section filter'),
+  "limit": zod.coerce.number().min(1).max(listInstrumentsPageQueryLimitMax).default(listInstrumentsPageQueryLimitDefault),
+  "offset": zod.coerce.number().min(listInstrumentsPageQueryOffsetMin).default(listInstrumentsPageQueryOffsetDefault)
+})
+
+export const ListInstrumentsPageResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.number(),
+  "nomi": zod.string().describe('Instrument name'),
+  "zavodRaqami": zod.string().describe('Factory\/serial number'),
+  "keyingiQiyoslov": zod.string().describe('Next calibration date (ISO date string)'),
+  "sex": zod.string().describe('Workshop\/section name'),
+  "status": zod.enum(['active', 'due_soon', 'overdue', 'konservatsiya']),
+  "qolganKun": zod.number().describe('Days remaining until next calibration (negative if overdue)'),
+  "izoh": zod.string().nullish().describe('Notes\/remarks'),
+  "turi": zod.string().nullish().describe('Instrument type (manometr, termometr, ...)'),
+  "diapazon": zod.string().nullish().describe('Measuring range, free text (e.g. 0-1.6 MPa)'),
+  "aniqlikSinfi": zod.string().nullish().describe('Accuracy class or permissible error, free text'),
+  "oxirgiQiyoslov": zod.string().nullish().describe('Last verification date (YYYY-MM-DD)'),
+  "mpiOy": zod.number().nullish().describe('Verification interval in months'),
+  "guvohnomaRaqami": zod.string().nullish().describe('Verification certificate number'),
+  "tashkilot": zod.string().nullish().describe('Organization that performed the verification'),
+  "holat": zod.enum(['ishlatilmoqda', 'tamirda', 'konservatsiyada', 'hisobdan_chiqarilgan']).describe('Instrument state; written-off instruments are hidden from lists'),
+  "hisobdanChiqarilganAt": zod.string().nullish().describe('When the instrument was written off (null if in use)'),
+  "createdAt": zod.string().describe('Record creation timestamp')
+})),
+  "total": zod.number().describe('Number of instruments matching the filters'),
+  "limit": zod.number(),
+  "offset": zod.number()
+})
+
+
+/**
  * @summary Get dashboard summary counts
  */
 export const GetInstrumentSummaryResponse = zod.object({

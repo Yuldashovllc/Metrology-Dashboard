@@ -11,10 +11,12 @@ import {
   HOLAT_ISHLATILMOQDA,
 } from "@workspace/db";
 import { getUser } from "../lib/auth";
-import { activeInstruments, computeStatus, todayInTz } from "../lib/status";
+import { computeStatus, todayInTz } from "../lib/status";
+import { filtrSharti, holatSanoqlari, TARTIB } from "../lib/instrument-query";
 import { addSheet, workbookBuffer } from "../lib/excel";
 import {
   ListInstrumentsQueryParams,
+  ListInstrumentsPageQueryParams,
   CreateInstrumentBody,
   GetInstrumentParams,
   UpdateInstrumentParams,
@@ -122,26 +124,12 @@ router.get("/instruments/export", async (req, res): Promise<void> => {
     return;
   }
 
-  let rows = await activeInstruments();
-  const { status, search, sex } = query.data;
-
-  if (search) {
-    const lower = search.toLowerCase();
-    rows = rows.filter(
-      (r) =>
-        r.nomi.toLowerCase().includes(lower) ||
-        r.zavodRaqami.toLowerCase().includes(lower) ||
-        (r.turi ?? "").toLowerCase().includes(lower) ||
-        (r.guvohnomaRaqami ?? "").toLowerCase().includes(lower)
-    );
-  }
-
-  if (sex) {
-    rows = rows.filter((r) => r.sex === sex);
-  }
-
-  const formatted = rows.map(formatInstrument);
-  const filtered = status ? formatted.filter((r) => r.status === status) : formatted;
+  const rows = await db
+    .select()
+    .from(instrumentsTable)
+    .where(filtrSharti(query.data))
+    .orderBy(...TARTIB);
+  const filtered = rows.map(formatInstrument);
 
   const statusLabel = (s: string) => {
     if (s === "active") return "Soz";
@@ -200,24 +188,21 @@ router.get("/instruments/export", async (req, res): Promise<void> => {
 });
 
 router.get("/instruments/workshops", async (_req, res): Promise<void> => {
-  const [allWorkshops, allInstruments] = await Promise.all([
+  const [allWorkshops, counts] = await Promise.all([
     db.select().from(workshopsTable).orderBy(workshopsTable.sortOrder),
-    activeInstruments(),
+    db
+      .select({ sex: instrumentsTable.sex, ...holatSanoqlari() })
+      .from(instrumentsTable)
+      .where(filtrSharti({}))
+      .groupBy(instrumentsTable.sex),
   ]);
 
   const map = new Map<string, { total: number; active: number; dueSoon: number; overdue: number }>();
   for (const w of allWorkshops) {
     map.set(w.name, { total: 0, active: 0, dueSoon: 0, overdue: 0 });
   }
-
-  for (const row of allInstruments) {
-    const { status } = computeStatus(row.keyingiQiyoslov, row.holat);
-    if (!map.has(row.sex)) map.set(row.sex, { total: 0, active: 0, dueSoon: 0, overdue: 0 });
-    const entry = map.get(row.sex)!;
-    entry.total++;
-    if (status === "active") entry.active++;
-    else if (status === "due_soon") entry.dueSoon++;
-    else if (status === "overdue") entry.overdue++;
+  for (const { sex, ...c } of counts) {
+    map.set(sex, c);
   }
 
   const workshopOrder = new Map(allWorkshops.map((w, i) => [w.name, i]));
@@ -235,19 +220,8 @@ router.get("/instruments/workshops", async (_req, res): Promise<void> => {
 });
 
 router.get("/instruments/summary", async (_req, res): Promise<void> => {
-  const all = await activeInstruments();
-  let active = 0;
-  let dueSoon = 0;
-  let overdue = 0;
-
-  for (const row of all) {
-    const { status } = computeStatus(row.keyingiQiyoslov, row.holat);
-    if (status === "active") active++;
-    else if (status === "due_soon") dueSoon++;
-    else if (status === "overdue") overdue++;
-  }
-
-  res.json({ total: all.length, active, dueSoon, overdue });
+  const [counts] = await db.select(holatSanoqlari()).from(instrumentsTable).where(filtrSharti({}));
+  res.json(counts);
 });
 
 // Hisobdan chiqarilgan asboblar.
@@ -267,34 +241,28 @@ router.get("/instruments", async (req, res): Promise<void> => {
     return;
   }
 
-  let rows = await activeInstruments();
+  const rows = await db
+    .select()
+    .from(instrumentsTable)
+    .where(filtrSharti(query.data))
+    .orderBy(...TARTIB);
+  res.json(rows.map(formatInstrument));
+});
 
-  const { status, search, sex } = query.data;
-
-  if (search) {
-    const lower = search.toLowerCase();
-    rows = rows.filter(
-      (r) =>
-        r.nomi.toLowerCase().includes(lower) ||
-        r.zavodRaqami.toLowerCase().includes(lower) ||
-        (r.turi ?? "").toLowerCase().includes(lower) ||
-        (r.guvohnomaRaqami ?? "").toLowerCase().includes(lower)
-    );
-  }
-
-  if (sex) {
-    rows = rows.filter((r) => r.sex === sex);
-  }
-
-  const formatted = rows.map(formatInstrument);
-
-  if (status) {
-    const filtered = formatted.filter((r) => r.status === status);
-    res.json(filtered);
+// Boshqaruv paneli uchun: bir sahifa asbob va jami soni.
+router.get("/instruments/page", async (req, res): Promise<void> => {
+  const query = ListInstrumentsPageQueryParams.safeParse(req.query);
+  if (!query.success || !Number.isInteger(query.data.limit) || !Number.isInteger(query.data.offset)) {
+    res.status(400).json({ error: query.success ? "limit va offset butun son bo'lishi kerak." : query.error.message });
     return;
   }
-
-  res.json(formatted);
+  const { limit, offset, ...filtr } = query.data;
+  const shart = filtrSharti(filtr);
+  const [rows, [{ total }]] = await Promise.all([
+    db.select().from(instrumentsTable).where(shart).orderBy(...TARTIB).limit(limit).offset(offset),
+    db.select({ total: sql<number>`count(*)::int` }).from(instrumentsTable).where(shart),
+  ]);
+  res.json({ items: rows.map(formatInstrument), total, limit, offset });
 });
 
 router.post("/instruments", async (req, res): Promise<void> => {
