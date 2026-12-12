@@ -15,6 +15,9 @@ import Workshops from "@/pages/workshops";
 import WorkshopDetail from "@/pages/workshop-detail";
 import QrScan from "@/pages/qr-scan";
 import Statistics from "@/pages/statistics";
+import LoginPage from "@/pages/login";
+import UsersPage from "@/pages/users";
+import { AuthProvider, useAuth } from "@/lib/auth";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -42,6 +45,7 @@ function Router() {
             <Route path="/import" component={ImportPage} />
             <Route path="/qr-scan" component={QrScan} />
             <Route path="/statistics" component={Statistics} />
+            <Route path="/users" component={UsersPage} />
             <Route path="/workshops" component={Workshops} />
             <Route path="/workshops/:sex" component={WorkshopDetail} />
             <Route path="/instruments/:id" component={InstrumentDetail} />
@@ -53,15 +57,27 @@ function Router() {
   );
 }
 
+// Kirmagan foydalanuvchiga faqat kirish sahifasi ko'rsatiladi.
+function AuthGate() {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center text-sm text-[#6E6E73]">Yuklanmoqda...</div>;
+  }
+  if (!user) return <LoginPage />;
+  return <Router />;
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Router />
-        </WouterRouter>
-        <Toaster />
-      </TooltipProvider>
+      <AuthProvider>
+        <TooltipProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+            <AuthGate />
+          </WouterRouter>
+          <Toaster />
+        </TooltipProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

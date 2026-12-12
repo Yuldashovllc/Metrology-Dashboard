@@ -11,6 +11,8 @@ A factory metrology control system for tracking instrument calibration deadlines
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
+- First admin (only used when the `users` table is empty): `ADMIN_USERNAME`, `ADMIN_PASSWORD` (min 10 chars). Remove `ADMIN_PASSWORD` after the first start.
+- Optional env: `SESSION_HOURS` (default 12), `CORS_ORIGIN` (comma-separated; leave unset when frontend and API share one domain), `COOKIE_SECURE` (`true`/`false`, default: secure in production)
 
 ## Stack
 
@@ -32,6 +34,10 @@ A factory metrology control system for tracking instrument calibration deadlines
 - `artifacts/metrologiya/src/pages/instrument-detail.tsx` — Instrument detail/edit
 
 ## Architecture decisions
+
+- Auth: username + password, sessions in the `sessions` table (only the SHA-256 of the cookie token is stored), passwords hashed with Node `crypto.scrypt`. Cookie `metro_sid` is httpOnly, SameSite=Lax.
+- Roles: `admin` (bo'lim xodimi — full access, manages users) and `viewer` (sex vakili — read only). Every `/api` route except `/healthz` and `/auth/login` needs a session; POST/PATCH/DELETE need `admin`.
+- Auth endpoints (`/auth/*`, `/users`) are not in `openapi.yaml` yet; the frontend calls them with plain `fetch` (`artifacts/metrologiya/src/lib/auth.tsx`).
 
 - Status (`active`, `due_soon`, `overdue`) and `qolganKun` (days remaining) are computed at query time on the server — not stored in DB — so they always reflect today's date accurately.
 - `keyingiQiyoslov` (next calibration date) is stored as a `date` column (YYYY-MM-DD) in PostgreSQL.
