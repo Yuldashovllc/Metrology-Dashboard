@@ -5,6 +5,7 @@ import {
   Mail, Settings2, Clock, Calendar, RefreshCw, Zap,
 } from "lucide-react";
 import { useGetInstrumentSummary } from "@workspace/api-client-react";
+import { useAuth } from "@/lib/auth";
 
 interface NotifStatus {
   configured: boolean;
@@ -46,6 +47,7 @@ function modeLabel(mode: "daily" | "weekly" | "off"): string {
 
 export default function Notifications() {
   const [, setLocation] = useLocation();
+  const { isAdmin } = useAuth();
   const [status, setStatus] = useState<NotifStatus | null>(null);
   const [schedule, setSchedule] = useState<ScheduleState | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(false);
@@ -284,6 +286,7 @@ export default function Notifications() {
                 : `${overdueCount} ta o'tgan va ${dueSoonCount} ta yaqinlashgan asbob haqida xabar yuboriladi.`}
             </p>
           </div>
+          {isAdmin && (
           <button
             onClick={sendNotification}
             disabled={sending || overdueCount + dueSoonCount === 0}
@@ -292,6 +295,7 @@ export default function Notifications() {
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             {sending ? "Yuborilmoqda..." : "Xabar yuborish"}
           </button>
+          )}
         </div>
       </div>
     </div>

@@ -1,12 +1,25 @@
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
+import authRouter from "./auth";
 import instrumentsRouter from "./instruments";
 import notificationsRouter from "./notifications";
 import importRouter from "./import";
+import { adminForWrites, attachUser, requireAuth } from "../lib/auth";
 
 const router: IRouter = Router();
 
+// Ochiq: holat tekshiruvi.
 router.use(healthRouter);
+
+// Sessiyadan foydalanuvchini aniqlash (har bir so'rov uchun).
+router.use(attachUser);
+
+// Kirish/chiqish va foydalanuvchilar (o'z ichida ruxsatlarni tekshiradi).
+router.use(authRouter);
+
+// Qolgan hamma narsa: faqat kirgan foydalanuvchiga;
+// o'zgartirish (POST/PATCH/DELETE) faqat adminga (bo'lim xodimi).
+router.use(requireAuth, adminForWrites);
 router.use(importRouter);
 router.use(instrumentsRouter);
 router.use(notificationsRouter);

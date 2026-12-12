@@ -1,20 +1,28 @@
 import { Link, useLocation } from "wouter";
-import { Activity, Wrench, Bell, FileUp, Factory, ScanLine, BarChart2 } from "lucide-react";
+import { Activity, Wrench, Bell, FileUp, Factory, ScanLine, BarChart2, Users, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetInstrumentSummary } from "@workspace/api-client-react";
+import { useAuth } from "@/lib/auth";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const { data: summary } = useGetInstrumentSummary();
   const overdueCount = summary?.overdue ?? 0;
+  const { user, isAdmin, logout } = useAuth();
 
   const navItems = [
     { href: "/", icon: Activity, label: "Bosh sahifa" },
     { href: "/workshops", icon: Factory, label: "Sexlar" },
     { href: "/statistics", icon: BarChart2, label: "Statistika" },
     { href: "/qr-scan", icon: ScanLine, label: "QR Skaner" },
-    { href: "/instruments/new", icon: Wrench, label: "Yangi qo'shish" },
-    { href: "/import", icon: FileUp, label: "Excel import" },
+    // Ma'lumotni o'zgartirish faqat bo'lim xodimiga (admin).
+    ...(isAdmin
+      ? [
+          { href: "/instruments/new", icon: Wrench, label: "Yangi qo'shish" },
+          { href: "/import", icon: FileUp, label: "Excel import" },
+          { href: "/users", icon: Users, label: "Foydalanuvchilar" },
+        ]
+      : []),
   ];
 
   return (
@@ -64,6 +72,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
             )}
           </Link>
         </nav>
+
+        <div className="p-3 border-t border-white/10">
+          <div className="px-3 pb-2 text-xs text-[#94A3B8] truncate">
+            {user?.fullName || user?.username}
+            <span className="block text-[11px] opacity-70">{isAdmin ? "Bo'lim xodimi" : "Faqat ko'rish"}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void logout()}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-[#94A3B8] hover:bg-white/5 hover:text-white"
+          >
+            <LogOut className="w-4 h-4" />
+            Chiqish
+          </button>
+        </div>
       </aside>
 
       <main className="flex-1 flex flex-col min-w-0">
@@ -76,15 +99,25 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <Link href="/" className="p-2 text-[#6E6E73] hover:text-[#1D1D1F]">
               <Activity className="w-5 h-5" />
             </Link>
-            <Link href="/instruments/new" className="p-2 text-[#6E6E73] hover:text-[#1D1D1F]">
-              <Wrench className="w-5 h-5" />
-            </Link>
+            {isAdmin && (
+              <Link href="/instruments/new" className="p-2 text-[#6E6E73] hover:text-[#1D1D1F]">
+                <Wrench className="w-5 h-5" />
+              </Link>
+            )}
             <Link href="/notifications" className="relative p-2 text-[#6E6E73] hover:text-[#1D1D1F]">
               <Bell className="w-5 h-5" />
               {overdueCount > 0 && (
                 <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#C0392B]" />
               )}
             </Link>
+            <button
+              type="button"
+              onClick={() => void logout()}
+              className="p-2 text-[#6E6E73] hover:text-[#1D1D1F]"
+              aria-label="Chiqish"
+            >
+              <LogOut className="w-5 h-5" />
+            </button>
           </div>
         </header>
 

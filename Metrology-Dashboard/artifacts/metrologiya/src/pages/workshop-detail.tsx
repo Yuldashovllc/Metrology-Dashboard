@@ -1,8 +1,8 @@
 import { useParams, useLocation } from "wouter";
-import { useListInstruments } from "@workspace/api-client-react";
+import { useListInstruments, getListInstrumentsQueryKey, InstrumentStatus } from "@workspace/api-client-react";
+import { useAuth } from "@/lib/auth";
 import { ArrowLeft, Loader2, Plus, Download, Printer } from "lucide-react";
 import { formatDateUz } from "@/lib/utils";
-import { InstrumentStatus } from "@workspace/api-client-react/src/generated/api.schemas";
 
 function getStatusBadge(status: InstrumentStatus, qolganKun: number) {
   switch (status) {
@@ -37,10 +37,11 @@ export default function WorkshopDetail() {
   const { sex } = useParams<{ sex: string }>();
   const workshopName = decodeURIComponent(sex ?? "");
   const [, setLocation] = useLocation();
+  const { isAdmin } = useAuth();
 
   const { data: instruments, isLoading } = useListInstruments(
     { sex: workshopName },
-    { query: { enabled: !!workshopName } }
+    { query: { enabled: !!workshopName, queryKey: getListInstrumentsQueryKey({ sex: workshopName }) } }
   );
 
   const active = instruments?.filter((i) => i.status === "active").length ?? 0;
@@ -88,6 +89,7 @@ export default function WorkshopDetail() {
             <Download className="w-4 h-4 text-[#6E6E73]" />
             Excel
           </button>
+          {isAdmin && (
           <button
             onClick={() => setLocation(`/instruments/new`)}
             className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#0071E3] to-[#2563EB] text-white rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
@@ -95,6 +97,7 @@ export default function WorkshopDetail() {
             <Plus className="w-4 h-4" />
             Yangi qo'shish
           </button>
+          )}
         </div>
       </div>
 

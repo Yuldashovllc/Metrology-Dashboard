@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useParams } from "wouter";
 import { QRCodeSVG } from "qrcode.react";
-import { useGetInstrument } from "@workspace/api-client-react";
+import { useGetInstrument, getGetInstrumentQueryKey } from "@workspace/api-client-react";
 import { Loader2 } from "lucide-react";
 import { formatDateUz } from "@/lib/utils";
 
@@ -10,7 +10,7 @@ export default function InstrumentLabel() {
   const instrumentId = parseInt(id || "0", 10);
 
   const { data: instrument, isLoading } = useGetInstrument(instrumentId, {
-    query: { enabled: !!instrumentId }
+    query: { enabled: !!instrumentId, queryKey: getGetInstrumentQueryKey(instrumentId) }
   });
 
   const instrumentUrl = `${window.location.origin}/instruments/${instrumentId}`;
