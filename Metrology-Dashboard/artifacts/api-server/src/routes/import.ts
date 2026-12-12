@@ -46,7 +46,7 @@ const SARLAVHA_QOIDALARI: [Maydon, RegExp][] = [
   ["keyingiQiyoslov", /qiyoslov|sana|date|дата/],
 ];
 
-function sarlavhaXaritasi(headers: string[]): Partial<Record<Maydon, number>> {
+export function sarlavhaXaritasi(headers: string[]): Partial<Record<Maydon, number>> {
   const map: Partial<Record<Maydon, number>> = {};
   headers.forEach((h, i) => {
     for (const [maydon, re] of SARLAVHA_QOIDALARI) {
@@ -59,7 +59,7 @@ function sarlavhaXaritasi(headers: string[]): Partial<Record<Maydon, number>> {
   return map;
 }
 
-function parseHolat(val: string): string | null | "xato" {
+export function parseHolat(val: string): string | null | "xato" {
   const t = val.trim().toLowerCase();
   if (!t || t.startsWith("ishlat") || t.startsWith("эксплуат")) return null;
   if (t.includes("ta'mir") || t.includes("tamir") || t.includes("ta’mir") || t.includes("ремонт")) return HOLAT_TAMIRDA;
@@ -67,7 +67,7 @@ function parseHolat(val: string): string | null | "xato" {
   return "xato";
 }
 
-function parseMpi(val: unknown): number | null | "xato" {
+export function parseMpi(val: unknown): number | null | "xato" {
   if (val === null || val === undefined || String(val).trim() === "") return null;
   const n = typeof val === "number" ? val : Number(String(val).trim().replace(/\s*(oy|мес.*)$/i, ""));
   return Number.isInteger(n) && n >= 1 && n <= 240 ? n : "xato";
@@ -84,7 +84,7 @@ function validYmd(str: string): string | null {
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d ? str : null;
 }
 
-function parseDate(val: unknown): string | null {
+export function parseDate(val: unknown): string | null {
   if (!val) return null;
   if (val instanceof Date) return Number.isNaN(val.getTime()) ? null : ymd(val);
   if (typeof val === "number") {

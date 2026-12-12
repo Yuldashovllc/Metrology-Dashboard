@@ -1,0 +1,76 @@
+name: CI
+
+# Har bir push va PR da: tiplar, ikkala build va testlar (haqiqiy PostgreSQL bilan).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tekshiruv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: Metrology-Dashboard
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: metrologiya_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/metrologiya_test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: Metrology-Dashboard/pnpm-lock.yaml
+
+      - name: Paketlarni o'rnatish
+        run: pnpm install --frozen-lockfile
+
+      - name: Tiplarni tekshirish
+        run: pnpm run typecheck
+
+      - name: API build
+        run: pnpm --filter @workspace/api-server run build
+
+      - name: Frontend build
+        run: pnpm --filter @workspace/metrologiya run build
+        env:
+          PORT: "5173"
+          BASE_PATH: /
+
+      - name: Test bazasi jadvallarini yaratish
+        run: pnpm --filter @workspace/db run push
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+
+      - name: Testlar
+        run: pnpm run test

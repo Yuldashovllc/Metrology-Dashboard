@@ -105,3 +105,10 @@ A factory metrology control system for tracking instrument calibration deadlines
 - Takror asbob (nom + zavod raqami, katta-kichik harf va chetdagi bo'shliqsiz) tekshiruvi va yozish `lib/takror.ts` dagi `takrorQulfi()` ostida bajariladi (`pg_advisory_xact_lock`). Qo'lda qo'shish, nom/raqamni o'zgartirish va import shu qulfni ishlatadi, shuning uchun bir vaqtdagi ikki so'rov bir xil asbobni ikki marta yoza olmaydi. Bazada unique indeks qo'yilmadi: eski takror yozuvlar bo'lsa, `db push` to'xtab qolardi.
 - Tahrirlash (PATCH) tarix yozuvlari va yangilashni bitta tranzaksiyada bajaradi, qator `FOR UPDATE` bilan qulflanadi.
 - `/api` dagi kutilmagan xato JSON bilan qaytadi (`{ error }`), tafsilot faqat server jurnaliga yoziladi. Buzuq JSON 400, 10 MB dan katta fayl 413, noma'lum API manzili 404.
+
+## Avtomatik testlar va CI
+- Testlar `artifacts/api-server/tests/` da, Vitest bilan. Ishga tushirish: `pnpm run test`.
+- `hisob.test.ts` bazasiz ishlaydi: holat qoidasi (`computeStatus`), sanalar (`addMonths`, `addDays`, Toshkent vaqti), Excel qatorlarini o'qish, takror kaliti.
+- `api.test.ts` haqiqiy PostgreSQL bazasida ishlaydi: kirish va ruxsatlar, takror asboblar va qulf, tahrirlash tarixi va tranzaksiya, 6 000 qatorli import, statistika, reja, sahifalash, JSON xatolar. Buning uchun alohida bo'sh baza kerak: `TEST_DATABASE_URL=postgresql://.../metrologiya_test pnpm run test`. Avval shu bazada `DATABASE_URL=<o'sha manzil> pnpm --filter @workspace/db run push`.
+- Ehtiyot: API testlari bazadagi hamma jadvallarni tozalaydi. Shuning uchun baza nomida "test" bo'lmasa, testlar ishlamay to'xtaydi. Hech qachon ishchi bazaning manzilini bermang. `TEST_DATABASE_URL` berilmasa, API testlari o'tkazib yuboriladi.
+- GitHub Actions (`.github/workflows/ci.yml`, repo ildizida): har push va PR da paketlar, tiplar, ikkala build va testlar PostgreSQL 16 bilan tekshiriladi.
