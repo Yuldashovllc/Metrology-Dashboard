@@ -1,12 +1,13 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
 // Uslub (тема) va rejim tanlovi brauzerda saqlanadi, serverga yuborilmaydi.
-export type ThemeName = "klassik" | "sanoat";
+export type ThemeName = "klassik" | "sanoat" | "korxona";
 export type Mode = "light" | "dark" | "system";
 
 export const THEMES: { value: ThemeName; label: string }[] = [
   { value: "klassik", label: "Klassik" },
   { value: "sanoat", label: "Sanoat" },
+  { value: "korxona", label: "Korxona" },
 ];
 
 const THEME_KEY = "metro-theme";

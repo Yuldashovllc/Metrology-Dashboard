@@ -20,7 +20,7 @@
       // Tanlangan uslub va rejim sahifa chizilishidan oldin qo'llanadi (oq "miltillash" bo'lmasin)
       try {
         var t = localStorage.getItem("metro-theme");
-        if (t === "sanoat") document.documentElement.dataset.theme = t;
+        if (t === "sanoat" || t === "korxona") document.documentElement.dataset.theme = t;
         var m = localStorage.getItem("metro-mode");
         if (m === "dark" || (m !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches))
           document.documentElement.classList.add("dark");

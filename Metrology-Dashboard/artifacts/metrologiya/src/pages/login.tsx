@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Activity } from "lucide-react";
+import { useTheme } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/auth";
 
 export default function LoginPage() {
+  const { theme } = useTheme();
   const { login } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -28,6 +30,11 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-[color:var(--c-0f172a)] to-[color:var(--c-1e3a5f)] p-4">
       <form onSubmit={onSubmit} className="w-full max-w-sm bg-[color:var(--surface)] rounded-2xl shadow-xl p-8 space-y-5">
+        {theme === "korxona" && (
+          <div className="rounded-lg bg-white p-2">
+            <img src={`${import.meta.env.BASE_URL}logo-korxona.png`} alt="Korxona logotipi" className="h-14 w-auto mx-auto" />
+          </div>
+        )}
         <div className="flex items-center gap-2 font-semibold text-[color:var(--c-1d1d1f)]">
           <Activity className="w-6 h-6 text-[color:var(--c-0071e3)]" />
           <span>Metrologiya bo'limi</span>
