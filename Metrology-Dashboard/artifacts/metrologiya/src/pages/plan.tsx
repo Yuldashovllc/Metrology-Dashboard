@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
+import { keepPreviousData } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { useListInstruments } from "@workspace/api-client-react";
+import { useGetCalibrationPlan, getGetCalibrationPlanQueryKey } from "@workspace/api-client-react";
 import type { Instrument } from "@workspace/api-client-react";
 import { Loader2, Download, CalendarRange } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
@@ -46,18 +47,23 @@ function downloadCsv(filename: string, rows: Instrument[]) {
 }
 
 export default function PlanPage() {
-  const { data: instruments, isLoading } = useListInstruments({});
   const [sex, setSex] = useState("all");
+  // Server faqat rejaga kiradigan asboblarni (muddati o'tgan + 12 oy) yuboradi, sex bo'yicha saralangan holda.
+  const planParams = sex === "all" ? {} : { sex };
+  const { data: plan, isLoading } = useGetCalibrationPlan(planParams, {
+    query: { queryKey: getGetCalibrationPlanQueryKey(planParams), placeholderData: keepPreviousData },
+  });
+  const instruments = plan?.items;
   const [selected, setSelected] = useState<string | null>(null);
 
   const sexlar = useSexlar();
   // Avval rasmiy sexlar, keyin bazada qolgan eski nomlar (belgi bilan).
   const eskiSexlar = useMemo(
     () =>
-      Array.from(new Set((instruments ?? []).map((i) => i.sex)))
+      (plan?.sexes ?? [])
         .filter((s) => sexlar.length > 0 && !sexlar.includes(s))
         .sort((a, b) => a.localeCompare(b)),
-    [instruments, sexlar],
+    [plan?.sexes, sexlar],
   );
 
   const { buckets, later } = useMemo(() => {
@@ -74,10 +80,9 @@ export default function PlanPage() {
       });
     }
     const byKey = new Map(list.map((b) => [b.key, b]));
-    let laterCount = 0;
+    let laterCount = plan?.later ?? 0;
     for (const inst of instruments ?? []) {
-      if (sex !== "all" && inst.sex !== sex) continue;
-      // Konservatsiyadagi asbob rejaga kirmaydi: u davriy qiyoslanmaydi.
+      // Konservatsiyadagi asbob rejaga kirmaydi: server ularni yubormaydi, bu ehtiyot uchun.
       if (inst.status === "konservatsiya") continue;
       if (inst.qolganKun < 0) {
         byKey.get(OVERDUE)!.items.push(inst);
@@ -89,7 +94,7 @@ export default function PlanPage() {
     }
     for (const b of list) b.items.sort((x, y) => x.keyingiQiyoslov.localeCompare(y.keyingiQiyoslov));
     return { buckets: list, later: laterCount };
-  }, [instruments, sex]);
+  }, [instruments, plan?.later]);
 
   const current = buckets.find((b) => b.key === (selected ?? buckets[1]?.key)) ?? buckets[0];
   const chartData = buckets.map((b) => ({ key: b.key, label: b.label, count: b.items.length }));

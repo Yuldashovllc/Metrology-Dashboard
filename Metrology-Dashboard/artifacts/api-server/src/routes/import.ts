@@ -13,11 +13,15 @@ import {
 import { addMonths, todayInTz } from "../lib/status";
 import { logger } from "../lib/logger";
 import { addSheet, readFirstSheet, workbookBuffer } from "../lib/excel";
+import { takrorKaliti, takrorQulfi } from "../lib/takror";
 
 const router: IRouter = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
 type ImportRow = typeof instrumentsTable.$inferInsert;
+
+// Bir INSERT dagi qatorlar soni (1 000 × 13 = 13 000 parametr, chegaradan ancha past).
+const IMPORT_QISM = 1000;
 
 type Maydon =
   | "nomi" | "zavodRaqami" | "sex" | "keyingiQiyoslov" | "izoh"
@@ -170,108 +174,126 @@ router.post("/instruments/import", upload.single("file"), async (req, res): Prom
     return;
   }
 
-  const rows: ImportRow[] = [];
-  const errors: string[] = [];
+  // Butun ish bitta tranzaksiyada va takror qulfi ostida: bir vaqtda ikkita
+  // import (yoki import va qo'lda qo'shish) bir xil asbobni ikki marta yoza
+  // olmaydi, xato bo'lsa esa fayldan hech narsa saqlanmaydi.
+  const natija = await db.transaction(async (tx) => {
+    await takrorQulfi(tx);
+    const rows: ImportRow[] = [];
+    const errors: string[] = [];
 
-  // Takroriy asboblarni o'tkazib yuborish: nom + zavod raqami bo'yicha (hisobdan chiqarilganlar ham).
-  const key = (nomi: string, zavod: string) => `${nomi.trim().toLowerCase()}\u0000${zavod.trim().toLowerCase()}`;
-  const existing = await db.select({ nomi: instrumentsTable.nomi, zavodRaqami: instrumentsTable.zavodRaqami }).from(instrumentsTable);
-  const seen = new Set(existing.map((r) => key(r.nomi, r.zavodRaqami)));
-  let duplicates = 0;
-  const today = todayInTz();
-  const inFile = new Set<string>();
+    // Takroriy asboblarni o'tkazib yuborish: nom + zavod raqami bo'yicha (hisobdan chiqarilganlar ham).
+    const existing = await tx.select({ nomi: instrumentsTable.nomi, zavodRaqami: instrumentsTable.zavodRaqami }).from(instrumentsTable);
+    const seen = new Set(existing.map((r) => takrorKaliti(r.nomi, r.zavodRaqami)));
+    let duplicates = 0;
+    const today = todayInTz();
+    const inFile = new Set<string>();
 
-  for (let i = 1; i < raw.length; i++) {
-    const row = raw[i] as unknown[];
-    const nomi = text(row, "nomi");
-    const zavodRaqami = text(row, "zavodRaqami");
-    const sex = text(row, "sex");
-    const rawSana = cell(row, "keyingiQiyoslov");
-    const izoh = text(row, "izoh");
+    for (let i = 1; i < raw.length; i++) {
+      const row = raw[i] as unknown[];
+      const nomi = text(row, "nomi");
+      const zavodRaqami = text(row, "zavodRaqami");
+      const sex = text(row, "sex");
+      const rawSana = cell(row, "keyingiQiyoslov");
+      const izoh = text(row, "izoh");
 
-    if (!nomi && !zavodRaqami && !sex) continue;
+      if (!nomi && !zavodRaqami && !sex) continue;
 
-    if (!nomi) { errors.push(`Qator ${i + 1}: Asbob nomi bo'sh.`); continue; }
-    if (!zavodRaqami) { errors.push(`Qator ${i + 1}: Zavod raqami bo'sh.`); continue; }
-    if (!sex) { errors.push(`Qator ${i + 1}: Sex/Bo'lim bo'sh.`); continue; }
-    const sexNomi = normalizeSex(sex);
-    if (!sexNomi) {
-      errors.push(`Qator ${i + 1} (${nomi}): "${sex}" sexi ro'yxatda yo'q. Shablondagi "Sexlar" varag'idagi nomlardan birini yozing.`);
-      continue;
+      if (!nomi) { errors.push(`Qator ${i + 1}: Asbob nomi bo'sh.`); continue; }
+      if (!zavodRaqami) { errors.push(`Qator ${i + 1}: Zavod raqami bo'sh.`); continue; }
+      if (!sex) { errors.push(`Qator ${i + 1}: Sex/Bo'lim bo'sh.`); continue; }
+      const sexNomi = normalizeSex(sex);
+      if (!sexNomi) {
+        errors.push(`Qator ${i + 1} (${nomi}): "${sex}" sexi ro'yxatda yo'q. Shablondagi "Sexlar" varag'idagi nomlardan birini yozing.`);
+        continue;
+      }
+
+      const rawOxirgi = cell(row, "oxirgiQiyoslov");
+      const oxirgiQiyoslov = rawOxirgi === undefined || String(rawOxirgi ?? "").trim() === "" ? null : parseDate(rawOxirgi);
+      if (oxirgiQiyoslov === null && rawOxirgi !== undefined && String(rawOxirgi ?? "").trim() !== "") {
+        errors.push(`Qator ${i + 1} (${nomi}): Oxirgi qiyoslov sanasi noto'g'ri.`);
+        continue;
+      }
+      if (oxirgiQiyoslov && oxirgiQiyoslov > today) {
+        errors.push(`Qator ${i + 1} (${nomi}): Oxirgi qiyoslov sanasi kelajakda.`);
+        continue;
+      }
+      const mpiOy = parseMpi(cell(row, "mpiOy"));
+      if (mpiOy === "xato") {
+        errors.push(`Qator ${i + 1} (${nomi}): MPI 1 dan 240 oygacha butun son bo'lishi kerak.`);
+        continue;
+      }
+      const holat = parseHolat(text(row, "holat"));
+      if (holat === "xato") {
+        errors.push(`Qator ${i + 1} (${nomi}): Asbob holati noma'lum. Ishlatilmoqda, Ta'mirda yoki Konservatsiyada deb yozing.`);
+        continue;
+      }
+
+      const sanaBosh = rawSana === undefined || rawSana === null || String(rawSana).trim() === "";
+      let keyingiQiyoslov: string | null;
+      if (sanaBosh && oxirgiQiyoslov && mpiOy) {
+        keyingiQiyoslov = addMonths(oxirgiQiyoslov, mpiOy);
+      } else {
+        keyingiQiyoslov = parseDate(rawSana);
+      }
+      if (!keyingiQiyoslov) {
+        errors.push(
+          sanaBosh
+            ? `Qator ${i + 1} (${nomi}): Keyingi qiyoslov sanasi bo'sh. Uni yozing yoki Oxirgi qiyoslov va MPI ni to'ldiring.`
+            : `Qator ${i + 1} (${nomi}): Sana formati noto'g'ri. YYYY-MM-DD yoki DD.MM.YYYY formatida kiriting.`,
+        );
+        continue;
+      }
+      if (oxirgiQiyoslov && oxirgiQiyoslov >= keyingiQiyoslov) {
+        errors.push(`Qator ${i + 1} (${nomi}): Keyingi qiyoslov sanasi oxirgi qiyoslovdan keyin bo'lishi kerak.`);
+        continue;
+      }
+
+      const k = takrorKaliti(nomi, zavodRaqami);
+      if (seen.has(k)) {
+        duplicates++;
+        errors.push(
+          inFile.has(k)
+            ? `Qator ${i + 1} (${nomi}, ${zavodRaqami}): fayldagi oldingi qatorda bor, o'tkazib yuborildi.`
+            : `Qator ${i + 1} (${nomi}, ${zavodRaqami}): bu asbob tizimda allaqachon bor, o'tkazib yuborildi.`,
+        );
+        continue;
+      }
+      seen.add(k);
+      inFile.add(k);
+
+      rows.push({
+        nomi,
+        zavodRaqami,
+        sex: sexNomi,
+        keyingiQiyoslov,
+        izoh: izoh || null,
+        turi: text(row, "turi").slice(0, 200) || null,
+        diapazon: text(row, "diapazon").slice(0, 200) || null,
+        aniqlikSinfi: text(row, "aniqlikSinfi").slice(0, 200) || null,
+        oxirgiQiyoslov,
+        mpiOy,
+        guvohnomaRaqami: text(row, "guvohnomaRaqami").slice(0, 200) || null,
+        tashkilot: text(row, "tashkilot").slice(0, 200) || null,
+        holat: holat ?? HOLAT_ISHLATILMOQDA,
+      });
     }
 
-    const rawOxirgi = cell(row, "oxirgiQiyoslov");
-    const oxirgiQiyoslov = rawOxirgi === undefined || String(rawOxirgi ?? "").trim() === "" ? null : parseDate(rawOxirgi);
-    if (oxirgiQiyoslov === null && rawOxirgi !== undefined && String(rawOxirgi ?? "").trim() !== "") {
-      errors.push(`Qator ${i + 1} (${nomi}): Oxirgi qiyoslov sanasi noto'g'ri.`);
-      continue;
-    }
-    if (oxirgiQiyoslov && oxirgiQiyoslov > today) {
-      errors.push(`Qator ${i + 1} (${nomi}): Oxirgi qiyoslov sanasi kelajakda.`);
-      continue;
-    }
-    const mpiOy = parseMpi(cell(row, "mpiOy"));
-    if (mpiOy === "xato") {
-      errors.push(`Qator ${i + 1} (${nomi}): MPI 1 dan 240 oygacha butun son bo'lishi kerak.`);
-      continue;
-    }
-    const holat = parseHolat(text(row, "holat"));
-    if (holat === "xato") {
-      errors.push(`Qator ${i + 1} (${nomi}): Asbob holati noma'lum. Ishlatilmoqda, Ta'mirda yoki Konservatsiyada deb yozing.`);
-      continue;
-    }
+    if (rows.length === 0) return { rows: 0, errors, duplicates } as const;
 
-    const sanaBosh = rawSana === undefined || rawSana === null || String(rawSana).trim() === "";
-    let keyingiQiyoslov: string | null;
-    if (sanaBosh && oxirgiQiyoslov && mpiOy) {
-      keyingiQiyoslov = addMonths(oxirgiQiyoslov, mpiOy);
-    } else {
-      keyingiQiyoslov = parseDate(rawSana);
+    // PostgreSQL bitta so'rovda 65 535 tadan ortiq parametr qabul qilmaydi
+    // (har qatorda 13 ta maydon, ya'ni ~5 000 qator). Shuning uchun qismlab yoziladi.
+    let imported = 0;
+    for (let i = 0; i < rows.length; i += IMPORT_QISM) {
+      const qism = rows.slice(i, i + IMPORT_QISM);
+      const ids = await tx.insert(instrumentsTable).values(qism).returning({ id: instrumentsTable.id });
+      imported += ids.length;
     }
-    if (!keyingiQiyoslov) {
-      errors.push(
-        sanaBosh
-          ? `Qator ${i + 1} (${nomi}): Keyingi qiyoslov sanasi bo'sh. Uni yozing yoki Oxirgi qiyoslov va MPI ni to'ldiring.`
-          : `Qator ${i + 1} (${nomi}): Sana formati noto'g'ri. YYYY-MM-DD yoki DD.MM.YYYY formatida kiriting.`,
-      );
-      continue;
-    }
-    if (oxirgiQiyoslov && oxirgiQiyoslov >= keyingiQiyoslov) {
-      errors.push(`Qator ${i + 1} (${nomi}): Keyingi qiyoslov sanasi oxirgi qiyoslovdan keyin bo'lishi kerak.`);
-      continue;
-    }
+    return { rows: imported, errors, duplicates } as const;
+  });
 
-    const k = key(nomi, zavodRaqami);
-    if (seen.has(k)) {
-      duplicates++;
-      errors.push(
-        inFile.has(k)
-          ? `Qator ${i + 1} (${nomi}, ${zavodRaqami}): fayldagi oldingi qatorda bor, o'tkazib yuborildi.`
-          : `Qator ${i + 1} (${nomi}, ${zavodRaqami}): bu asbob tizimda allaqachon bor, o'tkazib yuborildi.`,
-      );
-      continue;
-    }
-    seen.add(k);
-    inFile.add(k);
-
-    rows.push({
-      nomi,
-      zavodRaqami,
-      sex: sexNomi,
-      keyingiQiyoslov,
-      izoh: izoh || null,
-      turi: text(row, "turi").slice(0, 200) || null,
-      diapazon: text(row, "diapazon").slice(0, 200) || null,
-      aniqlikSinfi: text(row, "aniqlikSinfi").slice(0, 200) || null,
-      oxirgiQiyoslov,
-      mpiOy,
-      guvohnomaRaqami: text(row, "guvohnomaRaqami").slice(0, 200) || null,
-      tashkilot: text(row, "tashkilot").slice(0, 200) || null,
-      holat: holat ?? HOLAT_ISHLATILMOQDA,
-    });
-  }
-
-  if (rows.length === 0) {
+  const { errors, duplicates } = natija;
+  if (natija.rows === 0) {
     res.status(400).json({
       error:
         duplicates > 0 && duplicates === errors.length
@@ -282,12 +304,10 @@ router.post("/instruments/import", upload.single("file"), async (req, res): Prom
     return;
   }
 
-  const inserted = await db.insert(instrumentsTable).values(rows).returning({ id: instrumentsTable.id });
-
-  logger.info({ imported: inserted.length, errors: errors.length }, "Bulk import completed");
+  logger.info({ imported: natija.rows, errors: errors.length }, "Bulk import completed");
 
   res.status(201).json({
-    imported: inserted.length,
+    imported: natija.rows,
     skipped: errors.length,
     duplicates,
     errors,

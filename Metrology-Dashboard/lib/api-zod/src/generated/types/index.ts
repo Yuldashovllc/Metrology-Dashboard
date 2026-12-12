@@ -7,12 +7,15 @@
  */
 
 export * from './calibrationHistory';
+export * from './calibrationPlan';
+export * from './getCalibrationPlanParams';
 export * from './healthStatus';
 export * from './instrument';
 export * from './instrumentHolat';
 export * from './instrumentInput';
 export * from './instrumentInputHolat';
 export * from './instrumentPage';
+export * from './instrumentStatistics';
 export * from './instrumentStatus';
 export * from './instrumentSummary';
 export * from './instrumentUpdate';
@@ -21,4 +24,5 @@ export * from './listInstrumentsPageParams';
 export * from './listInstrumentsPageStatus';
 export * from './listInstrumentsParams';
 export * from './listInstrumentsStatus';
+export * from './monthCount';
 export * from './workshopSummary';

@@ -152,6 +152,41 @@ paths:
               schema:
                 $ref: "#/components/schemas/InstrumentSummary"
 
+  /instruments/statistics:
+    get:
+      operationId: getInstrumentStatistics
+      tags: [instruments]
+      summary: Counts for the statistics page
+      description: Status counts, instruments added per month (last 12 months) and the 10 nearest due or overdue instruments, computed in the database.
+      responses:
+        "200":
+          description: Statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InstrumentStatistics"
+
+  /instruments/plan:
+    get:
+      operationId: getCalibrationPlan
+      tags: [instruments]
+      summary: Calibration plan for the next 12 months
+      description: Overdue instruments and those due before the end of the 12th month from now (not in conservation), plus the count due later.
+      parameters:
+        - name: sex
+          in: query
+          required: false
+          description: Workshop/section filter
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Plan items
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalibrationPlan"
+
   /instruments/archive:
     get:
       operationId: listArchivedInstruments
@@ -506,6 +541,53 @@ components:
           type: integer
         offset:
           type: integer
+    MonthCount:
+      type: object
+      required: [month, count]
+      properties:
+        month:
+          type: string
+          description: YYYY-MM
+        count:
+          type: integer
+    InstrumentStatistics:
+      type: object
+      required: [total, active, dueSoon, overdue, konservatsiya, createdByMonth, upcoming]
+      properties:
+        total:
+          type: integer
+        active:
+          type: integer
+        dueSoon:
+          type: integer
+        overdue:
+          type: integer
+        konservatsiya:
+          type: integer
+        createdByMonth:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonthCount"
+        upcoming:
+          type: array
+          items:
+            $ref: "#/components/schemas/Instrument"
+    CalibrationPlan:
+      type: object
+      required: [items, later, sexes]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Instrument"
+        later:
+          type: integer
+          description: Instruments due after the 12-month window
+        sexes:
+          type: array
+          description: All workshop names that occur among active instruments
+          items:
+            type: string
     InstrumentSummary:
       type: object
       required:

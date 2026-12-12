@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useListInstruments, useListWorkshops } from "@workspace/api-client-react";
+import { useGetInstrumentStatistics, useListWorkshops } from "@workspace/api-client-react";
 import { Loader2, TrendingUp, AlertCircle, Clock, CheckCircle2 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -16,23 +16,20 @@ const STATUS_COLORS = {
 const MONTH_NAMES = ["Yan", "Fev", "Mar", "Apr", "May", "Iyn", "Iyl", "Avg", "Sen", "Okt", "Noy", "Dek"];
 
 export default function Statistics() {
-  const { data: instruments, isLoading: instrLoading } = useListInstruments({});
+  // Hisob-kitob serverda: sahifa butun asboblar ro'yxatini yuklamaydi.
+  const { data: stats, isLoading: instrLoading } = useGetInstrumentStatistics();
   const { data: workshops, isLoading: wsLoading } = useListWorkshops();
   const isLoading = instrLoading || wsLoading;
 
   const statusPie = useMemo(() => {
-    if (!instruments) return [];
-    const active = instruments.filter((i) => i.status === "active").length;
-    const dueSoon = instruments.filter((i) => i.status === "due_soon").length;
-    const overdue = instruments.filter((i) => i.status === "overdue").length;
-    const kons = instruments.filter((i) => i.status === "konservatsiya").length;
+    if (!stats) return [];
     return [
-      { name: "Soz", value: active, color: STATUS_COLORS.active },
-      { name: "Yaqinlashmoqda", value: dueSoon, color: STATUS_COLORS.due_soon },
-      { name: "Muddati o'tgan", value: overdue, color: STATUS_COLORS.overdue },
-      { name: "Konservatsiyada", value: kons, color: STATUS_COLORS.konservatsiya },
+      { name: "Soz", value: stats.active, color: STATUS_COLORS.active },
+      { name: "Yaqinlashmoqda", value: stats.dueSoon, color: STATUS_COLORS.due_soon },
+      { name: "Muddati o'tgan", value: stats.overdue, color: STATUS_COLORS.overdue },
+      { name: "Konservatsiyada", value: stats.konservatsiya, color: STATUS_COLORS.konservatsiya },
     ].filter((d) => d.value > 0);
-  }, [instruments]);
+  }, [stats]);
 
   const workshopBar = useMemo(() => {
     if (!workshops) return [];
@@ -44,42 +41,20 @@ export default function Statistics() {
     }));
   }, [workshops]);
 
-  const creationTrend = useMemo(() => {
-    if (!instruments) return [];
-    const map = new Map<string, number>();
-    const now = new Date();
-    for (let i = 11; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      map.set(key, 0);
-    }
-    for (const inst of instruments) {
-      const d = new Date((inst as any).createdAt || "");
-      if (isNaN(d.getTime())) continue;
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      if (map.has(key)) map.set(key, (map.get(key) ?? 0) + 1);
-    }
-    return Array.from(map.entries()).map(([key, count]) => {
-      const [, m] = key.split("-");
-      return { month: MONTH_NAMES[parseInt(m, 10) - 1], count };
-    });
-  }, [instruments]);
+  const creationTrend = useMemo(
+    () =>
+      (stats?.createdByMonth ?? []).map(({ month, count }) => ({
+        month: MONTH_NAMES[parseInt(month.slice(5, 7), 10) - 1],
+        count,
+      })),
+    [stats],
+  );
 
-  const upcoming = useMemo(() => {
-    if (!instruments) return [];
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
-    const in30 = new Date(now);
-    in30.setDate(in30.getDate() + 30);
-    return instruments
-      .filter((i) => i.status === "due_soon" || i.status === "overdue")
-      .sort((a, b) => a.qolganKun - b.qolganKun)
-      .slice(0, 10);
-  }, [instruments]);
+  const upcoming = stats?.upcoming ?? [];
 
-  const total = instruments?.length ?? 0;
-  const overdue = instruments?.filter((i) => i.status === "overdue").length ?? 0;
-  const dueSoon = instruments?.filter((i) => i.status === "due_soon").length ?? 0;
+  const total = stats?.total ?? 0;
+  const overdue = stats?.overdue ?? 0;
+  const dueSoon = stats?.dueSoon ?? 0;
   const healthPct = total > 0 ? Math.round(((total - overdue) / total) * 100) : 100;
 
   return (
