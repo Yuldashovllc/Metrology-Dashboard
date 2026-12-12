@@ -50,10 +50,10 @@ const HOLAT_LABEL: Record<Holati, string> = {
 };
 
 const HOLAT_STYLE: Record<Holati, string> = {
-  yangi: "bg-[#DBEAFE] text-[#1D4ED8]",
-  qabul: "bg-[#FEF3C7] text-[#B45309]",
-  bajarildi: "bg-[#DCFCE7] text-[#15803D]",
-  rad: "bg-[#F3F4F6] text-[#6B7280]",
+  yangi: "bg-[color:var(--c-dbeafe)] text-[color:var(--c-1d4ed8)]",
+  qabul: "bg-[color:var(--c-fef3c7)] text-[color:var(--c-b45309)]",
+  bajarildi: "bg-[color:var(--c-dcfce7)] text-[color:var(--c-15803d)]",
+  rad: "bg-[color:var(--c-f3f4f6)] text-[color:var(--c-6b7280)]",
 };
 
 const EMPTY_FORM = { turi: "qiyoslov" as Turi, asbobNomi: "", zavodRaqami: "", sex: "", aloqa: "", izoh: "" };
@@ -162,8 +162,8 @@ export default function RequestsPage() {
   return (
     <div className="space-y-6 max-w-5xl">
       <div>
-        <h1 className="text-2xl font-semibold text-[#1D1D1F]">So'rovlar</h1>
-        <p className="text-sm text-[#6E6E73] mt-1">
+        <h1 className="text-2xl font-semibold text-[color:var(--c-1d1d1f)]">So'rovlar</h1>
+        <p className="text-sm text-[color:var(--c-6e6e73)] mt-1">
           Qiyoslov, kalibrlash yoki ta'mir uchun metrologiya bo'limiga so'rov yuboring.
         </p>
       </div>
@@ -191,15 +191,15 @@ export default function RequestsPage() {
             <div className="space-y-2 relative">
               <Label htmlFor="r-search">Asbobni ro'yxatdan tanlash (ixtiyoriy)</Label>
               {picked ? (
-                <div className="flex items-center justify-between h-9 rounded-md border border-input px-3 text-sm bg-[#F5F5F7]">
+                <div className="flex items-center justify-between h-9 rounded-md border border-input px-3 text-sm bg-[color:var(--c-f5f5f7)]">
                   <span className="truncate">{picked.nomi} · {picked.zavodRaqami}</span>
                   <button type="button" onClick={unpick} aria-label="Tanlovni bekor qilish">
-                    <X className="w-4 h-4 text-[#6E6E73]" />
+                    <X className="w-4 h-4 text-[color:var(--c-6e6e73)]" />
                   </button>
                 </div>
               ) : (
                 <div className="relative">
-                  <Search className="w-4 h-4 absolute left-3 top-2.5 text-[#6E6E73]" />
+                  <Search className="w-4 h-4 absolute left-3 top-2.5 text-[color:var(--c-6e6e73)]" />
                   <Input
                     id="r-search"
                     className="pl-9"
@@ -210,16 +210,16 @@ export default function RequestsPage() {
                 </div>
               )}
               {hits.length > 0 && (
-                <ul className="absolute z-10 mt-1 w-full bg-white border border-[#E5E5EA] rounded-md shadow-lg max-h-64 overflow-y-auto">
+                <ul className="absolute z-10 mt-1 w-full bg-[color:var(--surface)] border border-[color:var(--c-e5e5ea)] rounded-md shadow-lg max-h-64 overflow-y-auto">
                   {hits.map((h) => (
                     <li key={h.id}>
                       <button
                         type="button"
-                        className="w-full text-left px-3 py-2 text-sm hover:bg-[#F5F5F7]"
+                        className="w-full text-left px-3 py-2 text-sm hover:bg-[color:var(--c-f5f5f7)]"
                         onClick={() => pick(h)}
                       >
                         <span className="font-medium">{h.nomi}</span>
-                        <span className="text-[#6E6E73]"> · {h.zavodRaqami} · {h.sex}</span>
+                        <span className="text-[color:var(--c-6e6e73)]"> · {h.zavodRaqami} · {h.sex}</span>
                       </button>
                     </li>
                   ))}
@@ -269,14 +269,14 @@ export default function RequestsPage() {
       </Card>
 
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-sm font-medium text-[#1D1D1F] mr-2">{isAdmin ? "Barcha so'rovlar" : "Mening so'rovlarim"}</span>
+        <span className="text-sm font-medium text-[color:var(--c-1d1d1f)] mr-2">{isAdmin ? "Barcha so'rovlar" : "Mening so'rovlarim"}</span>
         {(["", "yangi", "qabul", "bajarildi", "rad"] as const).map((h) => (
           <button
             key={h || "all"}
             type="button"
             onClick={() => setFilter(h)}
             className={`px-3 py-1 rounded-full text-xs font-medium border ${
-              filter === h ? "bg-[#0F172A] text-white border-[#0F172A]" : "bg-white text-[#6E6E73] border-[#E5E5EA]"
+              filter === h ? "bg-[color:var(--c-0f172a)] text-white border-[color:var(--c-0f172a)]" : "bg-[color:var(--surface)] text-[color:var(--c-6e6e73)] border-[color:var(--c-e5e5ea)]"
             }`}
           >
             {h ? HOLAT_LABEL[h] : "Hammasi"}
@@ -287,12 +287,12 @@ export default function RequestsPage() {
       <Card>
         <CardContent className="p-0 overflow-x-auto">
           {loading ? (
-            <div className="p-6 flex justify-center"><Loader2 className="w-5 h-5 animate-spin text-[#6E6E73]" /></div>
+            <div className="p-6 flex justify-center"><Loader2 className="w-5 h-5 animate-spin text-[color:var(--c-6e6e73)]" /></div>
           ) : rows.length === 0 ? (
-            <p className="p-6 text-sm text-[#6E6E73]">So'rovlar yo'q.</p>
+            <p className="p-6 text-sm text-[color:var(--c-6e6e73)]">So'rovlar yo'q.</p>
           ) : (
             <table className="w-full text-sm">
-              <thead className="text-left text-[#6E6E73] border-b">
+              <thead className="text-left text-[color:var(--c-6e6e73)] border-b">
                 <tr>
                   <th className="p-3">Sana</th>
                   <th className="p-3">Turi</th>
@@ -309,10 +309,10 @@ export default function RequestsPage() {
                     <td className="p-3">{TURI_LABEL[r.turi] ?? r.turi}</td>
                     <td className="p-3">
                       <div className="font-medium">{r.asbobNomi}</div>
-                      {r.zavodRaqami && <div className="text-xs text-[#6E6E73] font-mono">SN: {r.zavodRaqami}</div>}
-                      {r.izoh && <div className="text-xs text-[#6E6E73] mt-1">{r.izoh}</div>}
-                      {r.aloqa && <div className="text-xs text-[#6E6E73]">Aloqa: {r.aloqa}</div>}
-                      {r.javob && <div className="text-xs text-[#C0392B] mt-1">Javob: {r.javob}</div>}
+                      {r.zavodRaqami && <div className="text-xs text-[color:var(--c-6e6e73)] font-mono">SN: {r.zavodRaqami}</div>}
+                      {r.izoh && <div className="text-xs text-[color:var(--c-6e6e73)] mt-1">{r.izoh}</div>}
+                      {r.aloqa && <div className="text-xs text-[color:var(--c-6e6e73)]">Aloqa: {r.aloqa}</div>}
+                      {r.javob && <div className="text-xs text-[color:var(--c-c0392b)] mt-1">Javob: {r.javob}</div>}
                     </td>
                     <td className="p-3">{r.sex}</td>
                     {isAdmin && <td className="p-3">{r.muallif ?? "—"}</td>}

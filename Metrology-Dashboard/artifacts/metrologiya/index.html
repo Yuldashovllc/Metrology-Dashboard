@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uz">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
     <title>Metrologiya Nazorati</title>
     <meta name="description" content="Metrologiya Nazorati — built on Replit. Update this description to reflect the app." />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content="noindex, nofollow" />
     <meta property="og:title" content="Metrologiya Nazorati" />
     <meta property="og:description" content="Metrologiya Nazorati — built on Replit. Update this description to reflect the app." />
     <meta property="og:type" content="website" />
@@ -15,7 +15,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+    <script>
+      // Tanlangan uslub va rejim sahifa chizilishidan oldin qo'llanadi (oq "miltillash" bo'lmasin)
+      try {
+        var t = localStorage.getItem("metro-theme");
+        if (t === "sanoat") document.documentElement.dataset.theme = t;
+        var m = localStorage.getItem("metro-mode");
+        if (m === "dark" || (m !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches))
+          document.documentElement.classList.add("dark");
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -26,13 +26,13 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-[#0F172A] to-[#1E3A5F] p-4">
-      <form onSubmit={onSubmit} className="w-full max-w-sm bg-white rounded-2xl shadow-xl p-8 space-y-5">
-        <div className="flex items-center gap-2 font-semibold text-[#1D1D1F]">
-          <Activity className="w-6 h-6 text-[#0071E3]" />
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-[color:var(--c-0f172a)] to-[color:var(--c-1e3a5f)] p-4">
+      <form onSubmit={onSubmit} className="w-full max-w-sm bg-[color:var(--surface)] rounded-2xl shadow-xl p-8 space-y-5">
+        <div className="flex items-center gap-2 font-semibold text-[color:var(--c-1d1d1f)]">
+          <Activity className="w-6 h-6 text-[color:var(--c-0071e3)]" />
           <span>Metrologiya bo'limi</span>
         </div>
-        <p className="text-sm text-[#6E6E73]">Tizimga kirish uchun login va parolingizni kiriting.</p>
+        <p className="text-sm text-[color:var(--c-6e6e73)]">Tizimga kirish uchun login va parolingizni kiriting.</p>
         <div className="space-y-2">
           <Label htmlFor="username">Login</Label>
           <Input
@@ -55,11 +55,11 @@ export default function LoginPage() {
             required
           />
         </div>
-        {error && <p className="text-sm text-[#C0392B]">{error}</p>}
+        {error && <p className="text-sm text-[color:var(--c-c0392b)]">{error}</p>}
         <Button type="submit" className="w-full" disabled={busy}>
           {busy ? "Tekshirilmoqda..." : "Kirish"}
         </Button>
-        <p className="text-xs text-[#6E6E73]">Parolni unutgan bo'lsangiz, bo'lim administratoriga murojaat qiling.</p>
+        <p className="text-xs text-[color:var(--c-6e6e73)]">Parolni unutgan bo'lsangiz, bo'lim administratoriga murojaat qiling.</p>
       </form>
     </div>
   );

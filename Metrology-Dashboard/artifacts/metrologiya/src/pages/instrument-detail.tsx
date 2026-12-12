@@ -79,7 +79,7 @@ export default function InstrumentDetail() {
   if (isLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-[#6E6E73]" />
+        <Loader2 className="h-8 w-8 animate-spin text-[color:var(--c-6e6e73)]" />
       </div>
     );
   }
@@ -87,14 +87,14 @@ export default function InstrumentDetail() {
   if (error || !instrument) {
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-4 text-center font-sans">
-        <Info className="h-12 w-12 text-[#C0392B]" />
+        <Info className="h-12 w-12 text-[color:var(--c-c0392b)]" />
         <div>
-          <h2 className="text-xl font-semibold text-[#1D1D1F]">Topilmadi</h2>
-          <p className="text-[#6E6E73] mt-1">Asbob ma'lumotlari topilmadi yoki xatolik yuz berdi.</p>
+          <h2 className="text-xl font-semibold text-[color:var(--c-1d1d1f)]">Topilmadi</h2>
+          <p className="text-[color:var(--c-6e6e73)] mt-1">Asbob ma'lumotlari topilmadi yoki xatolik yuz berdi.</p>
         </div>
         <button 
           onClick={() => setLocation("/")}
-          className="px-4 py-2 bg-white border border-[#E5E5EA] text-[#1D1D1F] rounded-lg text-sm font-medium hover:bg-[#F5F5F7] transition-colors"
+          className="px-4 py-2 bg-[color:var(--surface)] border border-[color:var(--c-e5e5ea)] text-[color:var(--c-1d1d1f)] rounded-lg text-sm font-medium hover:bg-[color:var(--c-f5f5f7)] transition-colors"
         >
           Ortga qaytish
         </button>
@@ -134,13 +134,13 @@ export default function InstrumentDetail() {
   const getStatusBadge = (status: InstrumentStatus, qolganKun: number) => {
     switch (status) {
       case 'active':
-        return <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[#D1FADF] text-[#1A7F37]">Soz ({qolganKun} kun qoldi)</span>;
+        return <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[color:var(--c-d1fadf)] text-[color:var(--c-1a7f37)]">Soz ({qolganKun} kun qoldi)</span>;
       case 'due_soon':
-        return <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[#FEF3C7] text-[#B45309]">Yaqinlashmoqda ({qolganKun} kun qoldi)</span>;
+        return <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[color:var(--c-fef3c7)] text-[color:var(--c-b45309)]">Yaqinlashmoqda ({qolganKun} kun qoldi)</span>;
       case 'overdue':
-        return <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[#FEE2E2] text-[#C0392B]">Muddati o'tgan ({Math.abs(qolganKun)} kun)</span>;
+        return <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[color:var(--c-fee2e2)] text-[color:var(--c-c0392b)]">Muddati o'tgan ({Math.abs(qolganKun)} kun)</span>;
       default:
-        return <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[#F5F5F7] text-[#6E6E73]">{status}</span>;
+        return <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[color:var(--c-f5f5f7)] text-[color:var(--c-6e6e73)]">{status}</span>;
     }
   };
 
@@ -150,13 +150,13 @@ export default function InstrumentDetail() {
         <div className="flex items-center gap-4">
           <button 
             onClick={() => setLocation("/")}
-            className="p-2 text-[#6E6E73] hover:text-[#1D1D1F] bg-white rounded-full border border-[#E5E5EA] transition-colors"
+            className="p-2 text-[color:var(--c-6e6e73)] hover:text-[color:var(--c-1d1d1f)] bg-[color:var(--surface)] rounded-full border border-[color:var(--c-e5e5ea)] transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-[#1D1D1F]">{instrument.nomi}</h1>
-            <p className="text-sm text-[#6E6E73] font-mono mt-1">SN: {instrument.zavodRaqami}</p>
+            <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--c-1d1d1f)]">{instrument.nomi}</h1>
+            <p className="text-sm text-[color:var(--c-6e6e73)] font-mono mt-1">SN: {instrument.zavodRaqami}</p>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -164,7 +164,7 @@ export default function InstrumentDetail() {
           <button
             type="button"
             onClick={() => setLocation(`/requests?instrumentId=${instrumentId}`)}
-            className="flex items-center gap-2 px-3 py-1.5 bg-white border border-[#E5E5EA] text-[#1D1D1F] rounded-lg text-xs font-medium hover:bg-[#F5F5F7] transition-colors"
+            className="flex items-center gap-2 px-3 py-1.5 bg-[color:var(--surface)] border border-[color:var(--c-e5e5ea)] text-[color:var(--c-1d1d1f)] rounded-lg text-xs font-medium hover:bg-[color:var(--c-f5f5f7)] transition-colors"
           >
             <ClipboardList className="w-4 h-4" />
             So'rov yuborish
@@ -172,10 +172,10 @@ export default function InstrumentDetail() {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm p-6 lg:p-8">
+      <div className="bg-[color:var(--surface)] rounded-xl shadow-sm p-6 lg:p-8">
         <div className="mb-6">
-          <h2 className="text-lg font-semibold text-[#1D1D1F]">{isAdmin ? "Tahrirlash" : "Asbob ma'lumotlari"}</h2>
-          <p className="text-[#6E6E73] text-sm mt-1">
+          <h2 className="text-lg font-semibold text-[color:var(--c-1d1d1f)]">{isAdmin ? "Tahrirlash" : "Asbob ma'lumotlari"}</h2>
+          <p className="text-[color:var(--c-6e6e73)] text-sm mt-1">
             {isAdmin ? "Asbob ma'lumotlarini o'zgartirish" : "Faqat ko'rish uchun. O'zgartirish bo'lim xodimida."}
           </p>
         </div>
@@ -190,15 +190,15 @@ export default function InstrumentDetail() {
                 name="nomi"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-medium text-[#6E6E73] uppercase tracking-wide">Asbob nomi</FormLabel>
+                    <FormLabel className="text-xs font-medium text-[color:var(--c-6e6e73)] uppercase tracking-wide">Asbob nomi</FormLabel>
                     <FormControl>
                       <input 
                         type="text" 
                         {...field} 
-                        className="w-full px-4 py-2 bg-[#F5F5F7] text-[#1D1D1F] text-sm rounded-lg border-none focus:ring-2 focus:ring-[#0071E3] focus:bg-white outline-none transition-all"
+                        className="w-full px-4 py-2 bg-[color:var(--c-f5f5f7)] text-[color:var(--c-1d1d1f)] text-sm rounded-lg border-none focus:ring-2 focus:ring-[color:var(--c-0071e3)] focus:bg-[color:var(--surface)] outline-none transition-all"
                       />
                     </FormControl>
-                    <FormMessage className="text-[#C0392B] text-xs" />
+                    <FormMessage className="text-[color:var(--c-c0392b)] text-xs" />
                   </FormItem>
                 )}
               />
@@ -207,15 +207,15 @@ export default function InstrumentDetail() {
                 name="zavodRaqami"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-medium text-[#6E6E73] uppercase tracking-wide">Zavod raqami</FormLabel>
+                    <FormLabel className="text-xs font-medium text-[color:var(--c-6e6e73)] uppercase tracking-wide">Zavod raqami</FormLabel>
                     <FormControl>
                       <input 
                         type="text" 
                         {...field} 
-                        className="w-full px-4 py-2 bg-[#F5F5F7] text-[#1D1D1F] text-sm rounded-lg border-none font-mono focus:ring-2 focus:ring-[#0071E3] focus:bg-white outline-none transition-all"
+                        className="w-full px-4 py-2 bg-[color:var(--c-f5f5f7)] text-[color:var(--c-1d1d1f)] text-sm rounded-lg border-none font-mono focus:ring-2 focus:ring-[color:var(--c-0071e3)] focus:bg-[color:var(--surface)] outline-none transition-all"
                       />
                     </FormControl>
-                    <FormMessage className="text-[#C0392B] text-xs" />
+                    <FormMessage className="text-[color:var(--c-c0392b)] text-xs" />
                   </FormItem>
                 )}
               />
@@ -224,15 +224,15 @@ export default function InstrumentDetail() {
                 name="sex"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-medium text-[#6E6E73] uppercase tracking-wide">Sex / Bo'lim</FormLabel>
+                    <FormLabel className="text-xs font-medium text-[color:var(--c-6e6e73)] uppercase tracking-wide">Sex / Bo'lim</FormLabel>
                     <FormControl>
                       <input 
                         type="text" 
                         {...field} 
-                        className="w-full px-4 py-2 bg-[#F5F5F7] text-[#1D1D1F] text-sm rounded-lg border-none focus:ring-2 focus:ring-[#0071E3] focus:bg-white outline-none transition-all"
+                        className="w-full px-4 py-2 bg-[color:var(--c-f5f5f7)] text-[color:var(--c-1d1d1f)] text-sm rounded-lg border-none focus:ring-2 focus:ring-[color:var(--c-0071e3)] focus:bg-[color:var(--surface)] outline-none transition-all"
                       />
                     </FormControl>
-                    <FormMessage className="text-[#C0392B] text-xs" />
+                    <FormMessage className="text-[color:var(--c-c0392b)] text-xs" />
                   </FormItem>
                 )}
               />
@@ -241,15 +241,15 @@ export default function InstrumentDetail() {
                 name="keyingiQiyoslov"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-medium text-[#6E6E73] uppercase tracking-wide">Keyingi qiyoslov sanasi</FormLabel>
+                    <FormLabel className="text-xs font-medium text-[color:var(--c-6e6e73)] uppercase tracking-wide">Keyingi qiyoslov sanasi</FormLabel>
                     <FormControl>
                       <input 
                         type="date" 
                         {...field} 
-                        className="w-full px-4 py-2 bg-[#F5F5F7] text-[#1D1D1F] text-sm rounded-lg border-none focus:ring-2 focus:ring-[#0071E3] focus:bg-white outline-none transition-all"
+                        className="w-full px-4 py-2 bg-[color:var(--c-f5f5f7)] text-[color:var(--c-1d1d1f)] text-sm rounded-lg border-none focus:ring-2 focus:ring-[color:var(--c-0071e3)] focus:bg-[color:var(--surface)] outline-none transition-all"
                       />
                     </FormControl>
-                    <FormMessage className="text-[#C0392B] text-xs" />
+                    <FormMessage className="text-[color:var(--c-c0392b)] text-xs" />
                   </FormItem>
                 )}
               />
@@ -260,14 +260,14 @@ export default function InstrumentDetail() {
               name="izoh"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs font-medium text-[#6E6E73] uppercase tracking-wide">Izoh (ixtiyoriy)</FormLabel>
+                  <FormLabel className="text-xs font-medium text-[color:var(--c-6e6e73)] uppercase tracking-wide">Izoh (ixtiyoriy)</FormLabel>
                   <FormControl>
                     <textarea 
-                      className="w-full px-4 py-3 bg-[#F5F5F7] text-[#1D1D1F] text-sm rounded-lg border-none resize-none h-24 focus:ring-2 focus:ring-[#0071E3] focus:bg-white outline-none transition-all" 
+                      className="w-full px-4 py-3 bg-[color:var(--c-f5f5f7)] text-[color:var(--c-1d1d1f)] text-sm rounded-lg border-none resize-none h-24 focus:ring-2 focus:ring-[color:var(--c-0071e3)] focus:bg-[color:var(--surface)] outline-none transition-all" 
                       {...field} 
                     />
                   </FormControl>
-                  <FormMessage className="text-[#C0392B] text-xs" />
+                  <FormMessage className="text-[color:var(--c-c0392b)] text-xs" />
                 </FormItem>
               )}
             />
@@ -275,12 +275,12 @@ export default function InstrumentDetail() {
             </fieldset>
 
             {isAdmin && (
-            <div className="flex flex-col-reverse sm:flex-row justify-between items-center gap-4 pt-6 border-t border-[#E5E5EA]">
+            <div className="flex flex-col-reverse sm:flex-row justify-between items-center gap-4 pt-6 border-t border-[color:var(--c-e5e5ea)]">
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <button 
                     type="button" 
-                    className="flex items-center gap-2 px-4 py-2 bg-[#FEE2E2] text-[#C0392B] rounded-lg text-sm font-medium hover:bg-[#FEE2E2]/80 transition-colors w-full sm:w-auto justify-center"
+                    className="flex items-center gap-2 px-4 py-2 bg-[color:var(--c-fee2e2)] text-[color:var(--c-c0392b)] rounded-lg text-sm font-medium hover:bg-[color:var(--c-fee2e2)]/80 transition-colors w-full sm:w-auto justify-center"
                   >
                     <Trash2 className="w-4 h-4" />
                     O'chirish
@@ -288,16 +288,16 @@ export default function InstrumentDetail() {
                 </AlertDialogTrigger>
                 <AlertDialogContent className="rounded-xl border-none shadow-lg">
                   <AlertDialogHeader>
-                    <AlertDialogTitle className="text-[#1D1D1F]">Asbobni o'chirishni tasdiqlaysizmi?</AlertDialogTitle>
-                    <AlertDialogDescription className="text-[#6E6E73]">
+                    <AlertDialogTitle className="text-[color:var(--c-1d1d1f)]">Asbobni o'chirishni tasdiqlaysizmi?</AlertDialogTitle>
+                    <AlertDialogDescription className="text-[color:var(--c-6e6e73)]">
                       Ushbu amalni ortga qaytarib bo'lmaydi. Bu asbob haqidagi barcha ma'lumotlar tizimdan o'chib ketadi.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel className="rounded-lg text-[#1D1D1F] hover:bg-[#F5F5F7] border-[#E5E5EA]">Bekor qilish</AlertDialogCancel>
+                    <AlertDialogCancel className="rounded-lg text-[color:var(--c-1d1d1f)] hover:bg-[color:var(--c-f5f5f7)] border-[color:var(--c-e5e5ea)]">Bekor qilish</AlertDialogCancel>
                     <AlertDialogAction 
                       onClick={onDelete} 
-                      className="bg-[#C0392B] hover:bg-[#C0392B]/90 text-white rounded-lg border-none"
+                      className="bg-[color:var(--c-c0392b)] hover:bg-[color:var(--c-c0392b)]/90 text-white rounded-lg border-none"
                     >
                       {deleteInstrument.isPending ? "O'chirilmoqda..." : "Ha, o'chirish"}
                     </AlertDialogAction>
@@ -309,14 +309,14 @@ export default function InstrumentDetail() {
                 <button 
                   type="button" 
                   onClick={() => setLocation("/")}
-                  className="px-4 py-2 bg-white border border-[#E5E5EA] text-[#1D1D1F] rounded-lg text-sm font-medium hover:bg-[#F5F5F7] transition-colors"
+                  className="px-4 py-2 bg-[color:var(--surface)] border border-[color:var(--c-e5e5ea)] text-[color:var(--c-1d1d1f)] rounded-lg text-sm font-medium hover:bg-[color:var(--c-f5f5f7)] transition-colors"
                 >
                   Bekor qilish
                 </button>
                 <button 
                   type="submit" 
                   disabled={updateInstrument.isPending || !form.formState.isDirty}
-                  className="flex items-center gap-2 px-4 py-2 bg-[#0071E3] text-white rounded-lg text-sm font-medium hover:bg-[#0071E3]/90 transition-colors disabled:opacity-50"
+                  className="flex items-center gap-2 px-4 py-2 bg-[color:var(--c-0071e3)] text-white rounded-lg text-sm font-medium hover:bg-[color:var(--c-0071e3)]/90 transition-colors disabled:opacity-50"
                 >
                   {updateInstrument.isPending ? "Saqlanmoqda..." : (
                     <>
@@ -331,13 +331,13 @@ export default function InstrumentDetail() {
           </form>
         </Form>
       </div>
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-        <div className="px-6 py-5 border-b border-[#F5F5F7] flex items-center gap-2">
-          <QrCode className="w-4 h-4 text-[#6E6E73]" />
-          <h2 className="text-sm font-semibold text-[#1D1D1F]">QR Kod</h2>
+      <div className="bg-[color:var(--surface)] rounded-xl shadow-sm overflow-hidden">
+        <div className="px-6 py-5 border-b border-[color:var(--c-f5f5f7)] flex items-center gap-2">
+          <QrCode className="w-4 h-4 text-[color:var(--c-6e6e73)]" />
+          <h2 className="text-sm font-semibold text-[color:var(--c-1d1d1f)]">QR Kod</h2>
         </div>
         <div className="px-6 py-6 flex flex-col sm:flex-row items-center gap-6">
-          <div className="p-3 border-2 border-[#E5E5EA] rounded-xl shrink-0">
+          <div className="p-3 border-2 border-[color:var(--c-e5e5ea)] rounded-xl shrink-0">
             <QRCodeSVG
               value={`${window.location.origin}/instruments/${instrumentId}`}
               size={120}
@@ -348,8 +348,8 @@ export default function InstrumentDetail() {
             />
           </div>
           <div className="flex-1 min-w-0 text-center sm:text-left">
-            <p className="text-sm font-semibold text-[#1D1D1F]">Asbob QR kodi</p>
-            <p className="text-xs text-[#6E6E73] mt-1">
+            <p className="text-sm font-semibold text-[color:var(--c-1d1d1f)]">Asbob QR kodi</p>
+            <p className="text-xs text-[color:var(--c-6e6e73)] mt-1">
               Ushbu kodni skanerlang — asbob sahifasi to'g'ridan-to'g'ri ochiladi.
               Chop etish uchun yorliq sahifasini oching.
             </p>
@@ -357,7 +357,7 @@ export default function InstrumentDetail() {
               href={`/instruments/${instrumentId}/label`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 mt-3 px-4 py-2 bg-[#0F172A] text-white text-xs font-medium rounded-lg hover:bg-[#1E293B] transition-colors"
+              className="inline-flex items-center gap-2 mt-3 px-4 py-2 bg-[color:var(--c-0f172a)] text-white text-xs font-medium rounded-lg hover:bg-[color:var(--c-1e293b)] transition-colors"
             >
               <QrCode className="w-3.5 h-3.5" />
               Yorliq chop etish
@@ -366,12 +366,12 @@ export default function InstrumentDetail() {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-        <div className="px-6 py-5 border-b border-[#F5F5F7] flex items-center gap-2">
-          <History className="w-4 h-4 text-[#6E6E73]" />
-          <h2 className="text-sm font-semibold text-[#1D1D1F]">Qiyoslov tarixi</h2>
+      <div className="bg-[color:var(--surface)] rounded-xl shadow-sm overflow-hidden">
+        <div className="px-6 py-5 border-b border-[color:var(--c-f5f5f7)] flex items-center gap-2">
+          <History className="w-4 h-4 text-[color:var(--c-6e6e73)]" />
+          <h2 className="text-sm font-semibold text-[color:var(--c-1d1d1f)]">Qiyoslov tarixi</h2>
           {history.length > 0 && (
-            <span className="ml-auto text-xs font-semibold text-[#6E6E73] bg-[#F0F4FF] px-2 py-0.5 rounded-full">
+            <span className="ml-auto text-xs font-semibold text-[color:var(--c-6e6e73)] bg-[color:var(--c-f0f4ff)] px-2 py-0.5 rounded-full">
               {history.length} ta o'zgarish
             </span>
           )}
@@ -379,34 +379,34 @@ export default function InstrumentDetail() {
 
         {history.length === 0 ? (
           <div className="px-6 py-10 text-center">
-            <History className="w-8 h-8 text-[#E5E5EA] mx-auto mb-3" />
-            <p className="text-sm text-[#6E6E73]">Hozircha o'zgarishlar yo'q.</p>
-            <p className="text-xs text-[#94A3B8] mt-1">Qiyoslov sanasi o'zgartirilganda bu yerda ko'rinadi.</p>
+            <History className="w-8 h-8 text-[color:var(--c-e5e5ea)] mx-auto mb-3" />
+            <p className="text-sm text-[color:var(--c-6e6e73)]">Hozircha o'zgarishlar yo'q.</p>
+            <p className="text-xs text-[color:var(--c-94a3b8)] mt-1">Qiyoslov sanasi o'zgartirilganda bu yerda ko'rinadi.</p>
           </div>
         ) : (
-          <div className="divide-y divide-[#F5F5F7]">
+          <div className="divide-y divide-[color:var(--c-f5f5f7)]">
             {[...history].reverse().map((entry, idx) => (
               <div key={entry.id} className="px-6 py-4 flex items-center gap-4">
-                <div className={`w-2 h-2 rounded-full shrink-0 ${idx === 0 ? "bg-[#0071E3]" : "bg-[#E5E5EA]"}`} />
+                <div className={`w-2 h-2 rounded-full shrink-0 ${idx === 0 ? "bg-[color:var(--c-0071e3)]" : "bg-[color:var(--c-e5e5ea)]"}`} />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-mono text-[#C0392B] line-through">{formatDateUz(entry.eskiSana)}</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#6E6E73] shrink-0" />
-                    <span className="text-sm font-mono font-semibold text-[#1A7F37]">{formatDateUz(entry.yangiSana)}</span>
+                    <span className="text-sm font-mono text-[color:var(--c-c0392b)] line-through">{formatDateUz(entry.eskiSana)}</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[color:var(--c-6e6e73)] shrink-0" />
+                    <span className="text-sm font-mono font-semibold text-[color:var(--c-1a7f37)]">{formatDateUz(entry.yangiSana)}</span>
                   </div>
                   {entry.izoh && (
-                    <p className="text-xs text-[#6E6E73] mt-0.5">{entry.izoh}</p>
+                    <p className="text-xs text-[color:var(--c-6e6e73)] mt-0.5">{entry.izoh}</p>
                   )}
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-xs text-[#6E6E73]">
+                  <p className="text-xs text-[color:var(--c-6e6e73)]">
                     {new Date(entry.changedAt).toLocaleDateString("uz-UZ", {
                       day: "2-digit",
                       month: "2-digit",
                       year: "numeric",
                     })}
                   </p>
-                  <p className="text-xs text-[#94A3B8]">
+                  <p className="text-xs text-[color:var(--c-94a3b8)]">
                     {new Date(entry.changedAt).toLocaleTimeString("uz-UZ", {
                       hour: "2-digit",
                       minute: "2-digit",

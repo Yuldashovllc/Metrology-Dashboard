@@ -37,7 +37,7 @@ export default function UsersPage() {
   }, [isAdmin, load]);
 
   if (!isAdmin) {
-    return <p className="text-sm text-[#6E6E73]">Bu sahifa faqat bo'lim xodimlari uchun.</p>;
+    return <p className="text-sm text-[color:var(--c-6e6e73)]">Bu sahifa faqat bo'lim xodimlari uchun.</p>;
   }
 
   async function onCreate(e: FormEvent) {
@@ -83,7 +83,7 @@ export default function UsersPage() {
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <h1 className="text-2xl font-semibold text-[#1D1D1F]">Foydalanuvchilar</h1>
+      <h1 className="text-2xl font-semibold text-[color:var(--c-1d1d1f)]">Foydalanuvchilar</h1>
 
       <Card>
         <CardHeader>
@@ -133,7 +133,7 @@ export default function UsersPage() {
       <Card>
         <CardContent className="p-0">
           <table className="w-full text-sm">
-            <thead className="text-left text-[#6E6E73] border-b">
+            <thead className="text-left text-[color:var(--c-6e6e73)] border-b">
               <tr>
                 <th className="p-3">Login</th>
                 <th className="p-3">F.I.Sh.</th>

@@ -96,8 +96,8 @@ export default function PlanPage() {
     <div className="space-y-6 max-w-5xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-[#1D1D1F]">12 oylik qiyoslash rejasi</h1>
-          <p className="text-[#6E6E73] mt-1 text-sm">
+          <h1 className="text-3xl font-semibold tracking-tight text-[color:var(--c-1d1d1f)]">12 oylik qiyoslash rejasi</h1>
+          <p className="text-[color:var(--c-6e6e73)] mt-1 text-sm">
             Asboblar keyingi qiyoslash sanasi bo'yicha oylarga bo'lingan. Muddati o'tganlar alohida ustunda.
           </p>
         </div>
@@ -105,7 +105,7 @@ export default function PlanPage() {
           <select
             value={sex}
             onChange={(e) => setSex(e.target.value)}
-            className="px-3 py-2 rounded-lg border border-[#E5E5EA] bg-white text-sm"
+            className="px-3 py-2 rounded-lg border border-[color:var(--c-e5e5ea)] bg-[color:var(--surface)] text-sm"
             aria-label="Sex bo'yicha saralash"
           >
             <option value="all">Barcha sexlar</option>
@@ -117,7 +117,7 @@ export default function PlanPage() {
             type="button"
             onClick={exportAll}
             disabled={planTotal === 0}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[#E5E5EA] bg-white text-sm hover:bg-[#F5F5F7] disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[color:var(--c-e5e5ea)] bg-[color:var(--surface)] text-sm hover:bg-[color:var(--c-f5f5f7)] disabled:opacity-50"
           >
             <Download className="w-4 h-4" />
             Butun reja (CSV)
@@ -127,16 +127,16 @@ export default function PlanPage() {
 
       {isLoading ? (
         <div className="flex h-48 items-center justify-center">
-          <Loader2 className="w-6 h-6 animate-spin text-[#6E6E73]" />
+          <Loader2 className="w-6 h-6 animate-spin text-[color:var(--c-6e6e73)]" />
         </div>
       ) : (
         <>
-          <div className="bg-white rounded-xl shadow-sm p-5 border border-[#E5E5EA]">
+          <div className="bg-[color:var(--surface)] rounded-xl shadow-sm p-5 border border-[color:var(--c-e5e5ea)]">
             <div className="flex items-center gap-2 mb-1">
-              <CalendarRange className="w-4 h-4 text-[#0071E3]" />
-              <h2 className="text-sm font-semibold text-[#1D1D1F]">Har oyda qiyoslanadigan asboblar soni</h2>
+              <CalendarRange className="w-4 h-4 text-[color:var(--c-0071e3)]" />
+              <h2 className="text-sm font-semibold text-[color:var(--c-1d1d1f)]">Har oyda qiyoslanadigan asboblar soni</h2>
             </div>
-            <p className="text-xs text-[#6E6E73] mb-4">
+            <p className="text-xs text-[color:var(--c-6e6e73)] mb-4">
               Ustunni bosing, pastda o'sha oy ro'yxati chiqadi. 12 oydan keyingi muddatli asboblar: {later}.
             </p>
             <ResponsiveContainer width="100%" height={220}>
@@ -160,27 +160,27 @@ export default function PlanPage() {
             </ResponsiveContainer>
           </div>
 
-          <div className="bg-white rounded-xl shadow-sm overflow-hidden border border-[#E5E5EA]">
-            <div className="px-5 py-4 border-b border-[#F5F5F7] flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-[#1D1D1F]">
+          <div className="bg-[color:var(--surface)] rounded-xl shadow-sm overflow-hidden border border-[color:var(--c-e5e5ea)]">
+            <div className="px-5 py-4 border-b border-[color:var(--c-f5f5f7)] flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-[color:var(--c-1d1d1f)]">
                 {current.title}: {current.items.length} ta asbob
               </h2>
               <button
                 type="button"
                 onClick={() => downloadCsv(`qiyoslash-${current.key}${sex !== "all" ? `-${sex}` : ""}.csv`, current.items)}
                 disabled={current.items.length === 0}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0071E3] text-white text-xs font-medium hover:opacity-90 disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[color:var(--c-0071e3)] text-white text-xs font-medium hover:opacity-90 disabled:opacity-50"
               >
                 <Download className="w-3.5 h-3.5" />
                 Shu oy (CSV)
               </button>
             </div>
             {current.items.length === 0 ? (
-              <p className="text-center text-sm text-[#6E6E73] py-10">Bu oyda qiyoslanadigan asbob yo'q</p>
+              <p className="text-center text-sm text-[color:var(--c-6e6e73)] py-10">Bu oyda qiyoslanadigan asbob yo'q</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="text-xs font-semibold text-[#3730A3] uppercase tracking-wider bg-[#EEF2FF]">
+                  <thead className="text-xs font-semibold text-[color:var(--c-3730a3)] uppercase tracking-wider bg-[color:var(--c-eef2ff)]">
                     <tr>
                       <th className="px-5 py-3 text-left">Zavod raqami</th>
                       <th className="px-5 py-3 text-left">Nomi</th>
@@ -189,16 +189,16 @@ export default function PlanPage() {
                       <th className="px-5 py-3 text-right">Qolgan kun</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F5F5F7]">
+                  <tbody className="divide-y divide-[color:var(--c-f5f5f7)]">
                     {current.items.slice(0, 500).map((inst) => (
-                      <tr key={inst.id} className="hover:bg-[#F5F5F7]">
-                        <td className="px-5 py-2.5 text-[#6E6E73]">{inst.zavodRaqami}</td>
-                        <td className="px-5 py-2.5 font-medium text-[#1D1D1F]">
+                      <tr key={inst.id} className="hover:bg-[color:var(--c-f5f5f7)]">
+                        <td className="px-5 py-2.5 text-[color:var(--c-6e6e73)]">{inst.zavodRaqami}</td>
+                        <td className="px-5 py-2.5 font-medium text-[color:var(--c-1d1d1f)]">
                           <Link href={`/instruments/${inst.id}`} className="hover:underline">{inst.nomi}</Link>
                         </td>
-                        <td className="px-5 py-2.5 text-[#6E6E73]">{inst.sex}</td>
+                        <td className="px-5 py-2.5 text-[color:var(--c-6e6e73)]">{inst.sex}</td>
                         <td className="px-5 py-2.5">{formatDateUz(inst.keyingiQiyoslov)}</td>
-                        <td className={`px-5 py-2.5 text-right ${inst.qolganKun < 0 ? "text-[#C0392B]" : "text-[#1D1D1F]"}`}>
+                        <td className={`px-5 py-2.5 text-right ${inst.qolganKun < 0 ? "text-[color:var(--c-c0392b)]" : "text-[color:var(--c-1d1d1f)]"}`}>
                           {inst.qolganKun}
                         </td>
                       </tr>
@@ -206,7 +206,7 @@ export default function PlanPage() {
                   </tbody>
                 </table>
                 {current.items.length > 500 && (
-                  <p className="px-5 py-3 text-xs text-[#6E6E73]">
+                  <p className="px-5 py-3 text-xs text-[color:var(--c-6e6e73)]">
                     Ekranda birinchi 500 tasi ko'rsatildi. To'liq ro'yxat CSV faylda.
                   </p>
                 )}

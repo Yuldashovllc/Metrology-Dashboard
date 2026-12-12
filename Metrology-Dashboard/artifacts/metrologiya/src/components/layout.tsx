@@ -1,15 +1,17 @@
 import { Link, useLocation } from "wouter";
-import { Activity, Wrench, Bell, FileUp, Factory, ScanLine, BarChart2, Users, LogOut, ClipboardList, BookOpen, CalendarRange } from "lucide-react";
+import { Activity, Wrench, Bell, FileUp, Factory, ScanLine, BarChart2, Users, LogOut, ClipboardList, BookOpen, CalendarRange, Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetInstrumentSummary } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
+import { THEMES, useTheme, type ThemeName } from "@/lib/theme";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const { data: summary } = useGetInstrumentSummary();
   const overdueCount = summary?.overdue ?? 0;
   const { user, isAdmin, logout } = useAuth();
+  const { theme, setTheme, isDark, toggleDark } = useTheme();
   // Admin uchun: ko'rib chiqilmagan (yangi) so'rovlar soni
   const { data: reqCount } = useQuery({
     queryKey: ["requests-count"],
@@ -41,11 +43,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <div className="flex min-h-screen w-full bg-[#F0F4FF] flex-col md:flex-row font-sans">
-      <aside className="w-full md:w-64 bg-gradient-to-b from-[#0F172A] to-[#1E3A5F] flex-shrink-0 flex flex-col hidden md:flex">
+    <div className="flex min-h-screen w-full bg-[color:var(--c-f0f4ff)] flex-col md:flex-row font-sans">
+      <aside className="w-full md:w-64 bg-gradient-to-b from-[color:var(--c-0f172a)] to-[color:var(--c-1e3a5f)] flex-shrink-0 flex flex-col hidden md:flex">
         <div className="p-5 h-16 flex items-center">
           <div className="flex items-center gap-2 font-semibold text-sm text-white">
-            <Activity className="w-5 h-5 text-[#60A5FA]" />
+            <Activity className="w-5 h-5 text-[color:var(--c-60a5fa)]" />
             <span className="truncate">Metrologiya</span>
           </div>
         </div>
@@ -59,13 +61,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
                 location === href
                   ? "bg-white/10 text-white"
-                  : "text-[#94A3B8] hover:bg-white/5 hover:text-white"
+                  : "text-[color:var(--c-94a3b8)] hover:bg-white/5 hover:text-white"
               )}
             >
               <Icon className="w-4 h-4" />
               <span className="flex-1">{label}</span>
               {!!badge && (
-                <span className="flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-[#DBEAFE] text-[#1D4ED8] text-xs font-semibold">
+                <span className="flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-[color:var(--c-dbeafe)] text-[color:var(--c-1d4ed8)] text-xs font-semibold">
                   {badge}
                 </span>
               )}
@@ -78,7 +80,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               "flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors",
               location === "/notifications"
                 ? "bg-white/10 text-white"
-                : "text-[#94A3B8] hover:bg-white/5 hover:text-white"
+                : "text-[color:var(--c-94a3b8)] hover:bg-white/5 hover:text-white"
             )}
           >
             <div className="flex items-center gap-3">
@@ -86,7 +88,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               Bildirishnomalar
             </div>
             {overdueCount > 0 && (
-              <span className="flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-[#FEE2E2] text-[#C0392B] text-xs font-semibold">
+              <span className="flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-[color:var(--c-fee2e2)] text-[color:var(--c-c0392b)] text-xs font-semibold">
                 {overdueCount}
               </span>
             )}
@@ -94,14 +96,35 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="p-3 border-t border-white/10">
-          <div className="px-3 pb-2 text-xs text-[#94A3B8] truncate">
+          <div className="flex items-center gap-2 px-3 pb-3">
+            <select
+              value={theme}
+              onChange={(e) => setTheme(e.target.value as ThemeName)}
+              aria-label="Uslub"
+              className="flex-1 min-w-0 rounded-md bg-white/10 text-white text-xs px-2 py-1.5 border border-white/10 [&>option]:text-black"
+            >
+              {THEMES.map((t) => (
+                <option key={t.value} value={t.value}>Uslub: {t.label}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={toggleDark}
+              aria-label={isDark ? "Yorug' rejim" : "Qorong'i rejim"}
+              title={isDark ? "Yorug' rejim" : "Qorong'i rejim"}
+              className="p-1.5 rounded-md text-[color:var(--c-94a3b8)] hover:bg-white/10 hover:text-white"
+            >
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+          </div>
+          <div className="px-3 pb-2 text-xs text-[color:var(--c-94a3b8)] truncate">
             {user?.fullName || user?.username}
             <span className="block text-[11px] opacity-70">{isAdmin ? "Bo'lim xodimi" : "Faqat ko'rish"}</span>
           </div>
           <button
             type="button"
             onClick={() => void logout()}
-            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-[#94A3B8] hover:bg-white/5 hover:text-white"
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-[color:var(--c-94a3b8)] hover:bg-white/5 hover:text-white"
           >
             <LogOut className="w-4 h-4" />
             Chiqish
@@ -110,30 +133,38 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </aside>
 
       <main className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 border-b border-[#E5E5EA] bg-white flex items-center justify-between px-5 md:hidden">
-          <div className="flex items-center gap-2 font-semibold text-sm text-[#1D1D1F]">
-            <Activity className="w-5 h-5 text-[#0071E3]" />
+        <header className="h-16 border-b border-[color:var(--c-e5e5ea)] bg-[color:var(--surface)] flex items-center justify-between px-5 md:hidden">
+          <div className="flex items-center gap-2 font-semibold text-sm text-[color:var(--c-1d1d1f)]">
+            <Activity className="w-5 h-5 text-[color:var(--c-0071e3)]" />
             <span>Metrologiya</span>
           </div>
           <div className="flex gap-1">
-            <Link href="/" className="p-2 text-[#6E6E73] hover:text-[#1D1D1F]">
+            <button
+              type="button"
+              onClick={toggleDark}
+              aria-label={isDark ? "Yorug' rejim" : "Qorong'i rejim"}
+              className="p-2 text-[color:var(--c-6e6e73)] hover:text-[color:var(--c-1d1d1f)]"
+            >
+              {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+            </button>
+            <Link href="/" className="p-2 text-[color:var(--c-6e6e73)] hover:text-[color:var(--c-1d1d1f)]">
               <Activity className="w-5 h-5" />
             </Link>
             {isAdmin && (
-              <Link href="/instruments/new" className="p-2 text-[#6E6E73] hover:text-[#1D1D1F]">
+              <Link href="/instruments/new" className="p-2 text-[color:var(--c-6e6e73)] hover:text-[color:var(--c-1d1d1f)]">
                 <Wrench className="w-5 h-5" />
               </Link>
             )}
-            <Link href="/notifications" className="relative p-2 text-[#6E6E73] hover:text-[#1D1D1F]">
+            <Link href="/notifications" className="relative p-2 text-[color:var(--c-6e6e73)] hover:text-[color:var(--c-1d1d1f)]">
               <Bell className="w-5 h-5" />
               {overdueCount > 0 && (
-                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#C0392B]" />
+                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[color:var(--c-c0392b)]" />
               )}
             </Link>
             <button
               type="button"
               onClick={() => void logout()}
-              className="p-2 text-[#6E6E73] hover:text-[#1D1D1F]"
+              className="p-2 text-[color:var(--c-6e6e73)] hover:text-[color:var(--c-1d1d1f)]"
               aria-label="Chiqish"
             >
               <LogOut className="w-5 h-5" />

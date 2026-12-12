@@ -88,19 +88,19 @@ export default function QrScan() {
       <div className="flex items-center gap-4">
         <button
           onClick={() => { stopScanner(); setLocation("/"); }}
-          className="w-9 h-9 flex items-center justify-center rounded-lg border border-[#E5E5EA] bg-white text-[#6E6E73] hover:bg-[#F5F5F7] transition-colors"
+          className="w-9 h-9 flex items-center justify-center rounded-lg border border-[color:var(--c-e5e5ea)] bg-[color:var(--surface)] text-[color:var(--c-6e6e73)] hover:bg-[color:var(--c-f5f5f7)] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-[#1D1D1F]">QR Skaner</h1>
-          <p className="text-[#6E6E73] mt-1 text-sm">Asbob yorlig'idagi QR kodni skanerlang</p>
+          <h1 className="text-3xl font-semibold tracking-tight text-[color:var(--c-1d1d1f)]">QR Skaner</h1>
+          <p className="text-[color:var(--c-6e6e73)] mt-1 text-sm">Asbob yorlig'idagi QR kodni skanerlang</p>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm overflow-hidden border border-[#E5E5EA]">
+      <div className="bg-[color:var(--surface)] rounded-2xl shadow-sm overflow-hidden border border-[color:var(--c-e5e5ea)]">
         <div
-          className="relative bg-[#0F172A] flex items-center justify-center"
+          className="relative bg-[color:var(--c-0f172a)] flex items-center justify-center"
           style={{ minHeight: 320 }}
         >
           {scanState === "idle" && (
@@ -122,16 +122,16 @@ export default function QrScan() {
               <div id={containerId} className="w-full" />
               <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
                 <div className="relative w-60 h-60">
-                  <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-[#60A5FA] rounded-tl" />
-                  <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-[#60A5FA] rounded-tr" />
-                  <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-[#60A5FA] rounded-bl" />
-                  <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-[#60A5FA] rounded-br" />
-                  <div className="absolute top-1/2 -translate-y-1/2 left-0 right-0 h-0.5 bg-[#60A5FA]/60 animate-pulse" />
+                  <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-[color:var(--c-60a5fa)] rounded-tl" />
+                  <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-[color:var(--c-60a5fa)] rounded-tr" />
+                  <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-[color:var(--c-60a5fa)] rounded-bl" />
+                  <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-[color:var(--c-60a5fa)] rounded-br" />
+                  <div className="absolute top-1/2 -translate-y-1/2 left-0 right-0 h-0.5 bg-[color:var(--c-60a5fa)]/60 animate-pulse" />
                 </div>
               </div>
               <div className="absolute bottom-4 left-0 right-0 flex justify-center">
                 <div className="flex items-center gap-2 bg-black/40 backdrop-blur px-4 py-2 rounded-full">
-                  <ScanLine className="w-3.5 h-3.5 text-[#60A5FA] animate-pulse" />
+                  <ScanLine className="w-3.5 h-3.5 text-[color:var(--c-60a5fa)] animate-pulse" />
                   <span className="text-white/80 text-xs">QR kod kutilmoqda...</span>
                 </div>
               </div>
@@ -140,8 +140,8 @@ export default function QrScan() {
 
           {scanState === "success" && (
             <div className="flex flex-col items-center gap-4 p-10 text-center">
-              <div className="w-20 h-20 rounded-full bg-[#16A34A]/20 flex items-center justify-center">
-                <CheckCircle className="w-10 h-10 text-[#4ADE80]" />
+              <div className="w-20 h-20 rounded-full bg-[color:var(--c-16a34a)]/20 flex items-center justify-center">
+                <CheckCircle className="w-10 h-10 text-[color:var(--c-4ade80)]" />
               </div>
               <p className="text-white/80 text-sm font-medium">{statusMsg}</p>
               <Loader2 className="w-5 h-5 text-white/40 animate-spin" />
@@ -150,8 +150,8 @@ export default function QrScan() {
 
           {scanState === "error" && (
             <div className="flex flex-col items-center gap-4 p-10 text-center">
-              <div className="w-20 h-20 rounded-full bg-[#DC2626]/20 flex items-center justify-center">
-                <XCircle className="w-10 h-10 text-[#F87171]" />
+              <div className="w-20 h-20 rounded-full bg-[color:var(--c-dc2626)]/20 flex items-center justify-center">
+                <XCircle className="w-10 h-10 text-[color:var(--c-f87171)]" />
               </div>
               <div>
                 <p className="text-white/80 text-sm font-medium">Xatolik yuz berdi</p>
@@ -165,7 +165,7 @@ export default function QrScan() {
           {scanState === "idle" && (
             <button
               onClick={startScanner}
-              className="w-full flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-[#0071E3] to-[#2563EB] text-white rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity"
+              className="w-full flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-[color:var(--c-0071e3)] to-[color:var(--c-2563eb)] text-white rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity"
             >
               <Camera className="w-4 h-4" />
               Kamerani yoqish
@@ -175,7 +175,7 @@ export default function QrScan() {
           {scanState === "scanning" && (
             <button
               onClick={() => { stopScanner(); setScanState("idle"); }}
-              className="w-full flex items-center justify-center gap-2 py-3 bg-[#F5F5F7] text-[#1D1D1F] rounded-xl text-sm font-semibold hover:bg-[#E5E5EA] transition-colors"
+              className="w-full flex items-center justify-center gap-2 py-3 bg-[color:var(--c-f5f5f7)] text-[color:var(--c-1d1d1f)] rounded-xl text-sm font-semibold hover:bg-[color:var(--c-e5e5ea)] transition-colors"
             >
               To'xtatish
             </button>
@@ -185,23 +185,23 @@ export default function QrScan() {
             <div className="flex gap-3">
               <button
                 onClick={retry}
-                className="flex-1 flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-[#0071E3] to-[#2563EB] text-white rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity"
+                className="flex-1 flex items-center justify-center gap-2 py-3 bg-gradient-to-r from-[color:var(--c-0071e3)] to-[color:var(--c-2563eb)] text-white rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity"
               >
                 <Camera className="w-4 h-4" />
                 Qayta urinish
               </button>
               <button
                 onClick={() => { setScanState("idle"); setStatusMsg(""); }}
-                className="flex-1 py-3 bg-[#F5F5F7] text-[#1D1D1F] rounded-xl text-sm font-semibold hover:bg-[#E5E5EA] transition-colors"
+                className="flex-1 py-3 bg-[color:var(--c-f5f5f7)] text-[color:var(--c-1d1d1f)] rounded-xl text-sm font-semibold hover:bg-[color:var(--c-e5e5ea)] transition-colors"
               >
                 Bekor qilish
               </button>
             </div>
           )}
 
-          <div className="flex items-start gap-3 bg-[#F0F7FF] rounded-xl p-4">
-            <ScanLine className="w-4 h-4 text-[#0071E3] mt-0.5 flex-shrink-0" />
-            <p className="text-xs text-[#1E40AF] leading-relaxed">
+          <div className="flex items-start gap-3 bg-[color:var(--c-f0f7ff)] rounded-xl p-4">
+            <ScanLine className="w-4 h-4 text-[color:var(--c-0071e3)] mt-0.5 flex-shrink-0" />
+            <p className="text-xs text-[color:var(--c-1e40af)] leading-relaxed">
               Asbob yorlig'idagi QR kodni kamera ko'rish doirasiga joylashtiring.
               Avtomatik aniqlanadi va asbob sahifasi ochiladi.
             </p>
@@ -209,8 +209,8 @@ export default function QrScan() {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl p-4 border border-[#E5E5EA] shadow-sm">
-        <p className="text-xs font-semibold text-[#6E6E73] uppercase tracking-wide mb-3">Qanday ishlaydi?</p>
+      <div className="bg-[color:var(--surface)] rounded-xl p-4 border border-[color:var(--c-e5e5ea)] shadow-sm">
+        <p className="text-xs font-semibold text-[color:var(--c-6e6e73)] uppercase tracking-wide mb-3">Qanday ishlaydi?</p>
         <div className="space-y-2">
           {[
             "Kamerani yoqish tugmasini bosing",
@@ -219,10 +219,10 @@ export default function QrScan() {
             "Asbob sahifasi avtomatik ochiladi",
           ].map((step, i) => (
             <div key={i} className="flex items-start gap-3">
-              <span className="flex-shrink-0 w-5 h-5 rounded-full bg-[#EEF2FF] text-[#3730A3] text-xs font-bold flex items-center justify-center">
+              <span className="flex-shrink-0 w-5 h-5 rounded-full bg-[color:var(--c-eef2ff)] text-[color:var(--c-3730a3)] text-xs font-bold flex items-center justify-center">
                 {i + 1}
               </span>
-              <p className="text-sm text-[#1D1D1F]">{step}</p>
+              <p className="text-sm text-[color:var(--c-1d1d1f)]">{step}</p>
             </div>
           ))}
         </div>
