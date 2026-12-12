@@ -15,7 +15,8 @@ import {
   getGetInstrumentQueryKey,
   getGetInstrumentHistoryQueryKey,
 } from "@workspace/api-client-react";
-import { instrumentSchema, type InstrumentFormValues, formatDateUz, apiErrorText } from "@/lib/utils";
+import { instrumentSchema, type InstrumentFormValues, formatDateUz, apiErrorText, BOSH_FORMA, formaToApi, apiToForma, HOLAT_NOMI } from "@/lib/utils";
+import { KartaMaydonlari } from "@/components/karta-maydonlari";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import {
   AlertDialog,
@@ -59,24 +60,12 @@ export default function InstrumentDetail() {
 
   const form = useForm<InstrumentFormValues>({
     resolver: zodResolver(instrumentSchema),
-    defaultValues: {
-      nomi: "",
-      zavodRaqami: "",
-      sex: "",
-      keyingiQiyoslov: "",
-      izoh: "",
-    }
+    defaultValues: BOSH_FORMA,
   });
 
   useEffect(() => {
     if (instrument) {
-      form.reset({
-        nomi: instrument.nomi,
-        zavodRaqami: instrument.zavodRaqami,
-        sex: instrument.sex,
-        keyingiQiyoslov: instrument.keyingiQiyoslov,
-        izoh: instrument.izoh || "",
-      });
+      form.reset(apiToForma(instrument));
     }
   }, [instrument, form]);
 
@@ -107,7 +96,7 @@ export default function InstrumentDetail() {
   }
 
   const onSubmit = (data: InstrumentFormValues) => {
-    updateInstrument.mutate({ id: instrumentId, data }, {
+    updateInstrument.mutate({ id: instrumentId, data: formaToApi(data) }, {
       onSuccess: () => {
         toast({ title: "Muvaffaqiyatli", description: "Ma'lumotlar yangilandi." });
         queryClient.invalidateQueries({ queryKey: getListInstrumentsQueryKey() });
@@ -166,6 +155,8 @@ export default function InstrumentDetail() {
         return <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[color:var(--c-fef3c7)] text-[color:var(--c-b45309)]">Yaqinlashmoqda ({qolganKun} kun qoldi)</span>;
       case 'overdue':
         return <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[color:var(--c-fee2e2)] text-[color:var(--c-c0392b)]">Muddati o'tgan ({Math.abs(qolganKun)} kun)</span>;
+      case 'konservatsiya':
+        return <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[color:var(--c-f5f5f7)] text-[color:var(--c-6e6e73)]">Konservatsiyada</span>;
       default:
         return <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[color:var(--c-f5f5f7)] text-[color:var(--c-6e6e73)]">{status}</span>;
     }
@@ -188,6 +179,9 @@ export default function InstrumentDetail() {
         </div>
         <div className="flex items-center gap-3">
           {getStatusBadge(instrument.status, instrument.qolganKun)}
+          {instrument.holat === "tamirda" && (
+            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[color:var(--c-fef3c7)] text-[color:var(--c-b45309)]">{HOLAT_NOMI.tamirda}</span>
+          )}
           <button
             type="button"
             onClick={() => setLocation(`/requests?instrumentId=${instrumentId}`)}
@@ -328,6 +322,8 @@ export default function InstrumentDetail() {
                 </FormItem>
               )}
             />
+
+            <KartaMaydonlari control={form.control} setValue={form.setValue} />
 
             </fieldset>
 

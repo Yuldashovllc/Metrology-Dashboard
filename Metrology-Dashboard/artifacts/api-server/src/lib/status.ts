@@ -1,5 +1,5 @@
 import { ne } from "drizzle-orm";
-import { db, instrumentsTable, HOLAT_HISOBDAN_CHIQARILGAN } from "@workspace/db";
+import { db, instrumentsTable, HOLAT_HISOBDAN_CHIQARILGAN, HOLAT_KONSERVATSIYADA } from "@workspace/db";
 
 // Zavod vaqt mintaqasi. Server qayerda ishlashidan qat'i nazar (Replit — UTC),
 // "bugun" va xat yuborish soati shu mintaqa bo'yicha hisoblanadi.
@@ -24,10 +24,23 @@ function dayNumber(ymd: string): number {
   return Date.UTC(y, m - 1, d) / 86_400_000;
 }
 
-export function computeStatus(keyingiQiyoslov: string): { status: "active" | "due_soon" | "overdue"; qolganKun: number } {
+export type InstrumentStatus = "active" | "due_soon" | "overdue" | "konservatsiya";
+
+// Konservatsiyadagi asbob davriy qiyoslanmaydi: muddat sanaladi, lekin
+// "muddati o'tgan" yoki "yaqinlashmoqda" deb hisoblanmaydi va xatga tushmaydi.
+export function computeStatus(keyingiQiyoslov: string, holat?: string | null): { status: InstrumentStatus; qolganKun: number } {
   const qolganKun = Math.round(dayNumber(keyingiQiyoslov) - dayNumber(todayInTz()));
+  if (holat === HOLAT_KONSERVATSIYADA) return { status: "konservatsiya", qolganKun };
   const status = qolganKun < 0 ? "overdue" : qolganKun <= DUE_SOON_DAYS ? "due_soon" : "active";
   return { status, qolganKun };
+}
+
+export function addMonths(ymd: string, months: number): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const target = new Date(Date.UTC(y, m - 1 + months, 1));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(d, lastDay));
+  return target.toISOString().slice(0, 10);
 }
 
 // Hisobdan chiqarilmagan (ishlatilayotgan) asboblar.

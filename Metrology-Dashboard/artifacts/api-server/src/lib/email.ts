@@ -123,7 +123,7 @@ export async function sendNotificationEmail(): Promise<{
   error?: string;
 }> {
   const rows = await activeInstruments();
-  const enriched = rows.map((r) => ({ ...r, ...computeStatus(r.keyingiQiyoslov) }));
+  const enriched = rows.map((r) => ({ ...r, ...computeStatus(r.keyingiQiyoslov, r.holat) }));
   const overdue = enriched.filter((r) => r.status === "overdue");
   const dueSoon = enriched.filter((r) => r.status === "due_soon");
 

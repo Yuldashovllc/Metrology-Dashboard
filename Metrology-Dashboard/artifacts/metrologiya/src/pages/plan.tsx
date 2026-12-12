@@ -77,6 +77,8 @@ export default function PlanPage() {
     let laterCount = 0;
     for (const inst of instruments ?? []) {
       if (sex !== "all" && inst.sex !== sex) continue;
+      // Konservatsiyadagi asbob rejaga kirmaydi: u davriy qiyoslanmaydi.
+      if (inst.status === "konservatsiya") continue;
       if (inst.qolganKun < 0) {
         byKey.get(OVERDUE)!.items.push(inst);
         continue;

@@ -14,5 +14,7 @@ export type InstrumentHolat = typeof InstrumentHolat[keyof typeof InstrumentHola
 
 export const InstrumentHolat = {
   ishlatilmoqda: 'ishlatilmoqda',
+  tamirda: 'tamirda',
+  konservatsiyada: 'konservatsiyada',
   hisobdan_chiqarilgan: 'hisobdan_chiqarilgan',
 } as const;
