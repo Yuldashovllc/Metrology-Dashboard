@@ -29,7 +29,8 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Save, Trash2, Loader2, Info, History, ArrowRight, QrCode } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { InstrumentStatus } from "@workspace/api-client-react/src/generated/api.schemas";
+import { InstrumentStatus } from "@workspace/api-client-react";
+import { useAuth } from "@/lib/auth";
 
 export default function InstrumentDetail() {
   const { id } = useParams();
@@ -37,17 +38,19 @@ export default function InstrumentDetail() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { isAdmin } = useAuth();
 
   const { data: instrument, isLoading, error } = useGetInstrument(instrumentId, {
     query: {
-      enabled: !!instrumentId
+      enabled: !!instrumentId,
+      queryKey: getGetInstrumentQueryKey(instrumentId),
     }
   });
 
   const updateInstrument = useUpdateInstrument();
   const deleteInstrument = useDeleteInstrument();
   const { data: history = [] } = useGetInstrumentHistory(instrumentId, {
-    query: { enabled: !!instrumentId }
+    query: { enabled: !!instrumentId, queryKey: getGetInstrumentHistoryQueryKey(instrumentId) }
   });
 
   const form = useForm<InstrumentFormValues>({
@@ -163,12 +166,16 @@ export default function InstrumentDetail() {
 
       <div className="bg-white rounded-xl shadow-sm p-6 lg:p-8">
         <div className="mb-6">
-          <h2 className="text-lg font-semibold text-[#1D1D1F]">Tahrirlash</h2>
-          <p className="text-[#6E6E73] text-sm mt-1">Asbob ma'lumotlarini o'zgartirish</p>
+          <h2 className="text-lg font-semibold text-[#1D1D1F]">{isAdmin ? "Tahrirlash" : "Asbob ma'lumotlari"}</h2>
+          <p className="text-[#6E6E73] text-sm mt-1">
+            {isAdmin ? "Asbob ma'lumotlarini o'zgartirish" : "Faqat ko'rish uchun. O'zgartirish bo'lim xodimida."}
+          </p>
         </div>
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            {/* Sex vakili (viewer) uchun maydonlar faqat o'qish rejimida */}
+            <fieldset disabled={!isAdmin} className="space-y-6 disabled:opacity-90">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <FormField
                 control={form.control}
@@ -257,6 +264,9 @@ export default function InstrumentDetail() {
               )}
             />
 
+            </fieldset>
+
+            {isAdmin && (
             <div className="flex flex-col-reverse sm:flex-row justify-between items-center gap-4 pt-6 border-t border-[#E5E5EA]">
               <AlertDialog>
                 <AlertDialogTrigger asChild>
@@ -309,6 +319,7 @@ export default function InstrumentDetail() {
                 </button>
               </div>
             </div>
+            )}
           </form>
         </Form>
       </div>

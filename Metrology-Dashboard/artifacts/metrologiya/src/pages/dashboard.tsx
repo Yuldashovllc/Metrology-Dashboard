@@ -9,10 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDateUz } from "@/lib/utils";
 import { Search, Plus, Loader2, Download, Printer } from "lucide-react";
-import { InstrumentStatus, ListInstrumentsStatus } from "@workspace/api-client-react/src/generated/api.schemas";
+import { InstrumentStatus, ListInstrumentsStatus } from "@workspace/api-client-react";
+import { useAuth } from "@/lib/auth";
 
 export default function Dashboard() {
   const [, setLocation] = useLocation();
+  const { isAdmin } = useAuth();
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<ListInstrumentsStatus | "all">("all");
@@ -81,6 +83,7 @@ export default function Dashboard() {
             <Download className="w-4 h-4 text-[#6E6E73]" />
             Excel
           </button>
+          {isAdmin && (
           <button 
             onClick={() => setLocation("/instruments/new")} 
             className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#0071E3] to-[#2563EB] text-white rounded-lg text-sm font-medium hover:opacity-90 transition-opacity shadow-sm" 
@@ -89,6 +92,7 @@ export default function Dashboard() {
             <Plus className="w-4 h-4" />
             Yangi qo'shish
           </button>
+          )}
         </div>
       </div>
 
