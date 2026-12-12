@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, date, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, date, integer, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -23,7 +23,11 @@ export const instrumentsTable = pgTable("instruments", {
   hisobdanChiqarilganAt: timestamp("hisobdan_chiqarilgan_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
-});
+}, (t) => [
+  // Ro'yxat holat bo'yicha ajratiladi va keyingi qiyoslov sanasi bo'yicha tartiblanadi.
+  index("instruments_holat_keyingi_idx").on(t.holat, t.keyingiQiyoslov),
+  index("instruments_sex_idx").on(t.sex),
+]);
 
 export const HOLAT_ISHLATILMOQDA = "ishlatilmoqda";
 export const HOLAT_TAMIRDA = "tamirda";

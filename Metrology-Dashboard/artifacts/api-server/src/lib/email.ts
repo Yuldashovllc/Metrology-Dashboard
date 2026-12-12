@@ -1,5 +1,8 @@
 import nodemailer from "nodemailer";
-import { activeInstruments, APP_TIMEZONE, computeStatus } from "./status";
+import { or } from "drizzle-orm";
+import { db, instrumentsTable } from "@workspace/db";
+import { APP_TIMEZONE, computeStatus } from "./status";
+import { filtrSharti, TARTIB } from "./instrument-query";
 import { logger } from "./logger";
 
 // Xatga qo'yiladigan matnni HTML sifatida xavfsiz qilish.
@@ -122,7 +125,12 @@ export async function sendNotificationEmail(): Promise<{
   message?: string;
   error?: string;
 }> {
-  const rows = await activeInstruments();
+  // Faqat muddati o'tgan va yaqinlashganlar bazadan olinadi.
+  const rows = await db
+    .select()
+    .from(instrumentsTable)
+    .where(or(filtrSharti({ status: "overdue" }), filtrSharti({ status: "due_soon" })))
+    .orderBy(...TARTIB);
   const enriched = rows.map((r) => ({ ...r, ...computeStatus(r.keyingiQiyoslov, r.holat) }));
   const overdue = enriched.filter((r) => r.status === "overdue");
   const dueSoon = enriched.filter((r) => r.status === "due_soon");

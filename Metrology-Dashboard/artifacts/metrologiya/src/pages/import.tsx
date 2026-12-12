@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListInstrumentsQueryKey, getGetInstrumentSummaryQueryKey } from "@workspace/api-client-react";
+import { refreshInstruments } from "@/lib/utils";
 import { ArrowLeft, Upload, FileSpreadsheet, CheckCircle2, AlertCircle, Download, X, Loader2 } from "lucide-react";
 import { useSexlar } from "@/lib/sexlar";
 
@@ -54,7 +55,7 @@ export default function ImportPage() {
         setError(data.error ?? "Yuklashda xatolik yuz berdi.");
       } else {
         setResult(data);
-        queryClient.invalidateQueries({ queryKey: getListInstrumentsQueryKey() });
+        void refreshInstruments(queryClient);
         queryClient.invalidateQueries({ queryKey: getGetInstrumentSummaryQueryKey() });
       }
     } catch {

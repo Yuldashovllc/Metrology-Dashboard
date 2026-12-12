@@ -91,3 +91,11 @@ A factory metrology control system for tracking instrument calibration deadlines
 - `holat` qiymatlari: `ishlatilmoqda`, `tamirda`, `konservatsiyada` (formada tanlanadi) va `hisobdan_chiqarilgan` (faqat DELETE orqali). Holat o'zgarishi tarixga yoziladi.
 - Konservatsiyadagi asbobning `status` qiymati `konservatsiya`: u yaqinlashgan/muddati o'tgan sanog'iga, xatga va 12 oylik rejaga kirmaydi, lekin ro'yxatda ko'rinadi.
 - Excel import sarlavhalarni nomi bo'yicha taniydi (`SARLAVHA_QOIDALARI` in `routes/import.ts`), shuning uchun eksport fayli ham qayta import qilinadi. Shablonda "Ko'rsatma" varag'i bor.
+
+## Tezlik: filtrlar bazada, sahifalab ko'rsatish
+- Ro'yxat filtrlari (holat, sex, qidiruv) `artifacts/api-server/src/lib/instrument-query.ts` da SQL sharti sifatida yoziladi. Holat qoidasi `lib/status.ts` dagi `computeStatus` bilan bir xil bo'lishi shart: birini o'zgartirsangiz, ikkinchisini ham o'zgartiring.
+- Boshqaruv paneli `GET /api/instruments/page` dan 50 tadan oladi (`limit` 1–200, `offset`), muddati eng yaqini birinchi. `GET /api/instruments` to'liq ro'yxat sifatida qoladi (statistika, reja, hisobot uchun).
+- Umumiy sonlar, sexlar va xabarnoma sonlari bazada `count(*) filter (...)` bilan hisoblanadi.
+- Qidiruv kirill harflarini `translate()` bilan kichraytiradi, chunki baza tili "C" bo'lsa `lower()` kirillni o'zgartirmaydi.
+- Indekslar: `instruments(holat, keyingi_qiyoslov)`, `instruments(sex)`, `calibration_history(instrument_id)`. Birlashtirilgandan keyin `post-merge.sh` ularni o'zi qo'shadi.
+- Asbob o'zgarganda frontendda `refreshInstruments(queryClient)` chaqiriladi: u `/api/instruments...` bilan boshlanadigan hamma so'rovlarni yangilaydi.

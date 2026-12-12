@@ -1,17 +1,23 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { 
-  useListInstruments, 
-  useGetInstrumentSummary 
+  useListInstrumentsPage, 
+  useGetInstrumentSummary,
+  getListInstrumentsPageQueryKey,
+  type ListInstrumentsPageParams,
 } from "@workspace/api-client-react";
+import { keepPreviousData } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatDateUz } from "@/lib/utils";
-import { Search, Plus, Loader2, Download, Printer } from "lucide-react";
+import { Search, Plus, Loader2, Download, Printer, ChevronLeft, ChevronRight } from "lucide-react";
 import { InstrumentStatus, ListInstrumentsStatus } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
 import { SexSelect } from "@/lib/sexlar";
+
+// Bir sahifada ko'rsatiladigan asboblar soni.
+const SAHIFA = 50;
 
 export default function Dashboard() {
   const [, setLocation] = useLocation();
@@ -31,12 +37,31 @@ export default function Dashboard() {
     return () => clearTimeout(handler);
   }, [search, sexFilter]);
 
+  const [page, setPage] = useState(0);
+  // Filtr o'zgarsa birinchi sahifaga qaytamiz.
+  useEffect(() => {
+    setPage(0);
+  }, [debouncedSearch, debouncedSex, statusFilter]);
+
   const { data: summary, isLoading: isSummaryLoading } = useGetInstrumentSummary();
-  const { data: instruments, isLoading: isInstrumentsLoading } = useListInstruments({
+  const pageParams: ListInstrumentsPageParams = {
     search: debouncedSearch || undefined,
     status: statusFilter === "all" ? undefined : statusFilter,
     sex: debouncedSex || undefined,
+    limit: SAHIFA,
+    offset: page * SAHIFA,
+  };
+  const { data: pageData, isLoading: isInstrumentsLoading, isFetching } = useListInstrumentsPage(pageParams, {
+    query: { queryKey: getListInstrumentsPageQueryKey(pageParams), placeholderData: keepPreviousData },
   });
+  const instruments = pageData?.items;
+  const total = pageData?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / SAHIFA));
+
+  // Oxirgi sahifadagi asboblar o'chirilsa, mavjud sahifaga qaytamiz.
+  useEffect(() => {
+    if (pageData && page > 0 && page >= pageCount) setPage(pageCount - 1);
+  }, [pageData, page, pageCount]);
 
   const getStatusBadge = (status: InstrumentStatus, qolganKun: number) => {
     switch (status) {
@@ -171,7 +196,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="bg-[color:var(--surface)] rounded-xl shadow-sm overflow-hidden">
+      <div className={`bg-[color:var(--surface)] rounded-xl shadow-sm overflow-hidden transition-opacity ${isFetching && !isInstrumentsLoading ? "opacity-60" : ""}`}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead className="text-xs font-semibold text-[color:var(--c-3730a3)] uppercase tracking-wider bg-[color:var(--c-eef2ff)]">
@@ -216,6 +241,38 @@ export default function Dashboard() {
             </tbody>
           </table>
         </div>
+        {total > 0 && (
+          <div className="flex items-center justify-between gap-4 px-6 py-3 border-t border-[color:var(--c-e5e5ea)] text-sm text-[color:var(--c-6e6e73)]">
+            <span data-testid="text-page-range">
+              {page * SAHIFA + 1}–{Math.min((page + 1) * SAHIFA, total)} / {total} ta asbob
+            </span>
+            {pageCount > 1 && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  disabled={page === 0}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[color:var(--c-e5e5ea)] bg-[color:var(--surface)] text-[color:var(--c-1d1d1f)] hover:bg-[color:var(--c-f5f5f7)] disabled:opacity-40 disabled:cursor-not-allowed"
+                  data-testid="button-page-prev"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  Oldingi
+                </button>
+                <span className="tabular-nums">{page + 1} / {pageCount}</span>
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+                  disabled={page >= pageCount - 1}
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[color:var(--c-e5e5ea)] bg-[color:var(--surface)] text-[color:var(--c-1d1d1f)] hover:bg-[color:var(--c-f5f5f7)] disabled:opacity-40 disabled:cursor-not-allowed"
+                  data-testid="button-page-next"
+                >
+                  Keyingi
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

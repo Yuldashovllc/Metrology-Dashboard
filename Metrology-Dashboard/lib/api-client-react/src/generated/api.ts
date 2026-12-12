@@ -24,8 +24,10 @@ import type {
   HealthStatus,
   Instrument,
   InstrumentInput,
+  InstrumentPage,
   InstrumentSummary,
   InstrumentUpdate,
+  ListInstrumentsPageParams,
   ListInstrumentsParams,
   WorkshopSummary
 } from './api.schemas';
@@ -340,6 +342,91 @@ export function useListWorkshops<TData = Awaited<ReturnType<typeof listWorkshops
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getListWorkshopsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListInstrumentsPageUrl = (params?: ListInstrumentsPageParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/instruments/page?${stringifiedParams}` : `/api/instruments/page`
+}
+
+/**
+ * Same filters as listInstruments, sorted by next calibration date (soonest first).
+ * @summary List instruments one page at a time
+ */
+export const listInstrumentsPage = async (params?: ListInstrumentsPageParams, options?: RequestInit): Promise<InstrumentPage> => {
+
+  return customFetch<InstrumentPage>(getListInstrumentsPageUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListInstrumentsPageQueryKey = (params?: ListInstrumentsPageParams,) => {
+    return [
+    `/api/instruments/page`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListInstrumentsPageQueryOptions = <TData = Awaited<ReturnType<typeof listInstrumentsPage>>, TError = ErrorType<unknown>>(params?: ListInstrumentsPageParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listInstrumentsPage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListInstrumentsPageQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listInstrumentsPage>>> = ({ signal }) => listInstrumentsPage(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listInstrumentsPage>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListInstrumentsPageQueryResult = NonNullable<Awaited<ReturnType<typeof listInstrumentsPage>>>
+export type ListInstrumentsPageQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List instruments one page at a time
+ */
+
+export function useListInstrumentsPage<TData = Awaited<ReturnType<typeof listInstrumentsPage>>, TError = ErrorType<unknown>>(
+ params?: ListInstrumentsPageParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listInstrumentsPage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListInstrumentsPageQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

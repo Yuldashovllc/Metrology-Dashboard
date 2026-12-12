@@ -92,6 +92,53 @@ paths:
                 items:
                   $ref: "#/components/schemas/WorkshopSummary"
 
+  /instruments/page:
+    get:
+      operationId: listInstrumentsPage
+      tags: [instruments]
+      summary: List instruments one page at a time
+      description: Same filters as listInstruments, sorted by next calibration date (soonest first).
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [active, due_soon, overdue, konservatsiya]
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: sex
+          in: query
+          required: false
+          description: Workshop/section filter
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: One page of instruments and the total count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InstrumentPage"
+
   /instruments/summary:
     get:
       operationId: getInstrumentSummary
@@ -440,6 +487,25 @@ components:
         overdue:
           type: integer
 
+    InstrumentPage:
+      type: object
+      required:
+        - items
+        - total
+        - limit
+        - offset
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Instrument"
+        total:
+          type: integer
+          description: Number of instruments matching the filters
+        limit:
+          type: integer
+        offset:
+          type: integer
     InstrumentSummary:
       type: object
       required:

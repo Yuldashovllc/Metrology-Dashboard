@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCreateInstrument, getListInstrumentsQueryKey, getGetInstrumentSummaryQueryKey } from "@workspace/api-client-react";
-import { instrumentSchema, type InstrumentFormValues, apiErrorText, BOSH_FORMA, formaToApi } from "@/lib/utils";
+import { instrumentSchema, type InstrumentFormValues, apiErrorText, BOSH_FORMA, formaToApi, refreshInstruments } from "@/lib/utils";
 import { KartaMaydonlari } from "@/components/karta-maydonlari";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
@@ -25,7 +25,7 @@ export default function InstrumentForm() {
     createInstrument.mutate({ data: formaToApi(data) }, {
       onSuccess: () => {
         toast({ title: "Muvaffaqiyatli", description: "Yangi asbob qo'shildi." });
-        queryClient.invalidateQueries({ queryKey: getListInstrumentsQueryKey() });
+        void refreshInstruments(queryClient);
         queryClient.invalidateQueries({ queryKey: getGetInstrumentSummaryQueryKey() });
         setLocation("/");
       },

@@ -1,21 +1,14 @@
 import { Router, type IRouter } from "express";
 import { isSmtpConfigured, sendNotificationEmail } from "../lib/email";
-import { activeInstruments, computeStatus } from "../lib/status";
+import { db, instrumentsTable } from "@workspace/db";
+import { filtrSharti, holatSanoqlari } from "../lib/instrument-query";
 import { getSchedulerState } from "../lib/scheduler";
 
 const router: IRouter = Router();
 
 router.get("/notifications/status", async (_req, res): Promise<void> => {
   const configured = isSmtpConfigured();
-  const rows = await activeInstruments();
-
-  let overdue = 0;
-  let dueSoon = 0;
-  for (const row of rows) {
-    const { status } = computeStatus(row.keyingiQiyoslov, row.holat);
-    if (status === "overdue") overdue++;
-    else if (status === "due_soon") dueSoon++;
-  }
+  const [{ overdue, dueSoon }] = await db.select(holatSanoqlari()).from(instrumentsTable).where(filtrSharti({}));
 
   res.json({
     configured,
