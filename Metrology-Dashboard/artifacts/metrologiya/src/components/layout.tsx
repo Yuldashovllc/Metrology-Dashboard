@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Activity, Wrench, Bell, FileUp, Factory, ScanLine, BarChart2, Users, LogOut, ClipboardList, BookOpen } from "lucide-react";
+import { Activity, Wrench, Bell, FileUp, Factory, ScanLine, BarChart2, Users, LogOut, ClipboardList, BookOpen, CalendarRange } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetInstrumentSummary } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
@@ -26,6 +26,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/", icon: Activity, label: "Bosh sahifa" },
     { href: "/workshops", icon: Factory, label: "Sexlar" },
     { href: "/statistics", icon: BarChart2, label: "Statistika" },
+    { href: "/plan", icon: CalendarRange, label: "Yillik reja" },
     { href: "/qr-scan", icon: ScanLine, label: "QR Skaner" },
     { href: "/requests", icon: ClipboardList, label: "So'rovlar", badge: newRequests },
     { href: "/about", icon: BookOpen, label: "Bo'lim haqida" },
