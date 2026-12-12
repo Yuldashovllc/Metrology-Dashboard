@@ -1,10 +1,71 @@
+import { useState } from "react";
 import { useLocation } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
 import { useListWorkshops } from "@workspace/api-client-react";
-import { Loader2, ChevronRight, Wrench, AlertCircle } from "lucide-react";
+import { Loader2, ChevronRight, Wrench, AlertCircle, ArrowRight } from "lucide-react";
+import { useAuth, readError } from "@/lib/auth";
+import { useSexlar } from "@/lib/sexlar";
+import { useToast } from "@/hooks/use-toast";
+
+// Ro'yxatda yo'q eski nomdagi asboblarni rasmiy sexga ko'chirish (faqat admin).
+function EskiNomKochirish({ from, count }: { from: string; count: number }) {
+  const sexlar = useSexlar();
+  const [to, setTo] = useState("");
+  const [busy, setBusy] = useState(false);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  async function kochir() {
+    if (!to) return;
+    if (!window.confirm(`"${from}" nomidagi ${count} ta asbob "${to}" sexiga o'tkazilsinmi?`)) return;
+    setBusy(true);
+    const res = await fetch("/api/workshops/rename", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to }),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      toast({ title: "Ko'chirib bo'lmadi", description: await readError(res), variant: "destructive" });
+      return;
+    }
+    const r = (await res.json()) as { asboblar: number; sorovlar: number };
+    toast({ title: "Ko'chirildi", description: `${r.asboblar} ta asbob va ${r.sorovlar} ta so'rov "${to}" sexiga o'tkazildi.` });
+    void queryClient.invalidateQueries();
+  }
+
+  return (
+    <div className="flex items-center gap-2 mt-3" onClick={(e) => e.stopPropagation()}>
+      <select
+        value={to}
+        onChange={(e) => setTo(e.target.value)}
+        className="flex-1 min-w-0 px-2 py-1.5 rounded-md border border-[color:var(--c-e5e5ea)] bg-[color:var(--surface)] text-xs"
+        aria-label="Qaysi sexga ko'chirish"
+      >
+        <option value="">Qaysi sexga?</option>
+        {sexlar.map((s) => (
+          <option key={s} value={s}>{s}</option>
+        ))}
+      </select>
+      <button
+        type="button"
+        onClick={kochir}
+        disabled={!to || busy}
+        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[color:var(--c-0071e3)] text-white text-xs disabled:opacity-50"
+      >
+        {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <ArrowRight className="w-3 h-3" />}
+        Ko'chirish
+      </button>
+    </div>
+  );
+}
 
 export default function Workshops() {
   const [, setLocation] = useLocation();
   const { data: workshops, isLoading } = useListWorkshops();
+  const sexlar = useSexlar();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
 
   const healthScore = (w: { active: number; total: number; overdue: number }) => {
     if (w.total === 0) return 100;
@@ -41,9 +102,11 @@ export default function Workshops() {
               ? "#D97706"
               : "#16A34A";
 
+            const eski = sexlar.length > 0 && !sexlar.includes(w.sex);
+
             return (
+              <div key={w.sex} className="flex flex-col">
               <button
-                key={w.sex}
                 onClick={() => setLocation(`/workshops/${encodeURIComponent(w.sex)}`)}
                 className="bg-[color:var(--surface)] rounded-xl shadow-sm p-5 text-left hover:shadow-md transition-all group relative overflow-hidden"
                 style={{ borderTop: `3px solid ${borderColor}` }}
@@ -89,6 +152,17 @@ export default function Workshops() {
                   </div>
                 )}
               </button>
+              {eski && (
+                <div className="rounded-b-xl border border-t-0 border-[color:var(--c-e5e5ea)] px-4 py-3 text-xs bg-[color:var(--surface)]">
+                  <p className="text-[color:var(--c-b45309)] font-medium">Bu nom sexlar ro'yxatida yo'q.</p>
+                  {isAdmin ? (
+                    <EskiNomKochirish from={w.sex} count={w.total} />
+                  ) : (
+                    <p className="text-[color:var(--c-6e6e73)] mt-1">Bo'lim xodimi uni to'g'ri sexga o'tkazadi.</p>
+                  )}
+                </div>
+              )}
+              </div>
             );
           })}
         </div>

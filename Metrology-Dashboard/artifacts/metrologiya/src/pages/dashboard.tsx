@@ -11,6 +11,7 @@ import { formatDateUz } from "@/lib/utils";
 import { Search, Plus, Loader2, Download, Printer } from "lucide-react";
 import { InstrumentStatus, ListInstrumentsStatus } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
+import { SexSelect } from "@/lib/sexlar";
 
 export default function Dashboard() {
   const [, setLocation] = useLocation();
@@ -140,11 +141,11 @@ export default function Dashboard() {
         </div>
         <div className="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
           <div className="w-full sm:w-48">
-            <input 
-              type="text"
-              placeholder="Sex / Bo'lim (Masalan: 1-Sex)" 
+            <SexSelect
               value={sexFilter}
-              onChange={(e) => setSexFilter(e.target.value)}
+              onChange={setSexFilter}
+              placeholder="Barcha sexlar"
+              aria-label="Sex bo'yicha saralash"
               className="w-full px-4 py-2 bg-[color:var(--c-f5f5f7)] text-[color:var(--c-1d1d1f)] text-sm rounded-lg border-none focus:ring-2 focus:ring-[color:var(--c-0071e3)] focus:bg-[color:var(--surface)] outline-none transition-all"
             />
           </div>

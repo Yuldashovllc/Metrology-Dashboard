@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListInstrumentsQueryKey, getGetInstrumentSummaryQueryKey } from "@workspace/api-client-react";
 import { ArrowLeft, Upload, FileSpreadsheet, CheckCircle2, AlertCircle, Download, X, Loader2 } from "lucide-react";
+import { useSexlar } from "@/lib/sexlar";
 
 interface ImportResult {
   imported: number;
@@ -11,6 +12,7 @@ interface ImportResult {
 }
 
 export default function ImportPage() {
+  const sexlar = useSexlar();
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -108,6 +110,15 @@ export default function ImportPage() {
               Izoh (ixtiyoriy)
             </code>
           </div>
+          <p className="text-xs text-[color:var(--c-6e6e73)] font-medium mt-4 mb-1">"Sex / Bo'lim" ustunida faqat shu nomlar qabul qilinadi:</p>
+          <ul className="text-xs text-[color:var(--c-1d1d1f)] list-disc pl-5 space-y-0.5">
+            {sexlar.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+          <p className="text-xs text-[color:var(--c-6e6e73)] mt-1">
+            Ruscha yoki qisqa yozilgan nom (masalan, "Полиэтилен") ham taniladi. Tanilmagan qatorlar saqlanmaydi va xatolar ro'yxatida ko'rsatiladi.
+          </p>
         </div>
       </div>
 

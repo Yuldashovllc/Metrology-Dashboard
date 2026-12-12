@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import multer from "multer";
 import * as XLSX from "xlsx";
-import { db, instrumentsTable } from "@workspace/db";
+import { db, instrumentsTable, normalizeSex, SEXLAR } from "@workspace/db";
 import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
@@ -41,17 +41,20 @@ router.get("/instruments/import/template", (_req, res): void => {
   const wb = XLSX.utils.book_new();
   const headers = ["Asbob Nomi", "Zavod Raqami", "Sex / Bo'lim", "Keyingi Qiyoslov (YYYY-MM-DD)", "Izoh (ixtiyoriy)"];
   const example = [
-    ["1-sex Manometri", "M-102", "1-sex", "2026-12-01", ""],
-    ["2-sex Termometri", "T-505", "2-sex", "2026-08-15", "Yirik ta'mirlashdan keyin"],
+    ["Manometr", "M-102", SEXLAR[0], "2026-12-01", ""],
+    ["Termometr", "T-505", SEXLAR[4], "2026-08-15", "Yirik ta'mirlashdan keyin"],
   ];
   const ws = XLSX.utils.aoa_to_sheet([headers, ...example]);
-  ws["!cols"] = [{ wch: 28 }, { wch: 18 }, { wch: 18 }, { wch: 28 }, { wch: 30 }];
+  ws["!cols"] = [{ wch: 28 }, { wch: 18 }, { wch: 42 }, { wch: 28 }, { wch: 30 }];
   const headerStyle = { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "0F172A" } } };
   headers.forEach((_h, i) => {
     const addr = XLSX.utils.encode_cell({ r: 0, c: i });
     if (ws[addr]) ws[addr].s = headerStyle;
   });
   XLSX.utils.book_append_sheet(wb, ws, "Shablon");
+  const sexWs = XLSX.utils.aoa_to_sheet([["Ruxsat etilgan sex nomlari"], ...SEXLAR.map((n) => [n])]);
+  sexWs["!cols"] = [{ wch: 46 }];
+  XLSX.utils.book_append_sheet(wb, sexWs, "Sexlar");
   const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx", cellStyles: true });
   res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   res.setHeader("Content-Disposition", 'attachment; filename="metrologiya-shablon.xlsx"');
@@ -111,6 +114,11 @@ router.post("/instruments/import", upload.single("file"), async (req, res): Prom
     if (!nomi) { errors.push(`Qator ${i + 1}: Asbob nomi bo'sh.`); continue; }
     if (!zavodRaqami) { errors.push(`Qator ${i + 1}: Zavod raqami bo'sh.`); continue; }
     if (!sex) { errors.push(`Qator ${i + 1}: Sex/Bo'lim bo'sh.`); continue; }
+    const sexNomi = normalizeSex(sex);
+    if (!sexNomi) {
+      errors.push(`Qator ${i + 1} (${nomi}): "${sex}" sexi ro'yxatda yo'q. Shablondagi "Sexlar" varag'idagi nomlardan birini yozing.`);
+      continue;
+    }
 
     const keyingiQiyoslov = parseDate(rawSana);
     if (!keyingiQiyoslov) {
@@ -118,7 +126,7 @@ router.post("/instruments/import", upload.single("file"), async (req, res): Prom
       continue;
     }
 
-    rows.push({ nomi, zavodRaqami, sex, keyingiQiyoslov, izoh: izoh || undefined });
+    rows.push({ nomi, zavodRaqami, sex: sexNomi, keyingiQiyoslov, izoh: izoh || undefined });
   }
 
   if (rows.length === 0) {

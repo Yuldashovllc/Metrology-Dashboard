@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { readError, useAuth } from "@/lib/auth";
 import { formatDateUz } from "@/lib/utils";
+import { SexSelect } from "@/lib/sexlar";
 
 type Turi = "qiyoslov" | "kalibrlash" | "tamir" | "boshqa";
 type Holati = "yangi" | "qabul" | "bajarildi" | "rad";
@@ -248,7 +249,13 @@ export default function RequestsPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="r-sex">Sex / bo'lim</Label>
-              <Input id="r-sex" value={form.sex} onChange={(e) => setForm({ ...form, sex: e.target.value })} required />
+              <SexSelect
+                id="r-sex"
+                value={form.sex}
+                onChange={(v) => setForm({ ...form, sex: v })}
+                required
+                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="r-aloqa">Aloqa (ichki telefon yoki ism)</Label>

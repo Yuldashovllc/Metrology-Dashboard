@@ -7,6 +7,7 @@ import { instrumentSchema, type InstrumentFormValues } from "@/lib/utils";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Save } from "lucide-react";
+import { SexSelect } from "@/lib/sexlar";
 
 export default function InstrumentForm() {
   const [, setLocation] = useLocation();
@@ -109,10 +110,11 @@ export default function InstrumentForm() {
                   <FormItem>
                     <FormLabel className="text-xs font-medium text-[color:var(--c-6e6e73)] uppercase tracking-wide">Sex / Bo'lim</FormLabel>
                     <FormControl>
-                      <input 
-                        type="text" 
-                        placeholder="Masalan: 1-Sex" 
-                        {...field} 
+                      <SexSelect
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        name={field.name}
                         className="w-full px-4 py-2 bg-[color:var(--c-f5f5f7)] text-[color:var(--c-1d1d1f)] text-sm rounded-lg border-none focus:ring-2 focus:ring-[color:var(--c-0071e3)] focus:bg-[color:var(--surface)] outline-none transition-all"
                       />
                     </FormControl>
