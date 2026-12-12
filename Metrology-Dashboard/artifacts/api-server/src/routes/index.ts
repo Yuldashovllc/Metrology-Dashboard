@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
 import authRouter from "./auth";
+import requestsRouter from "./requests";
 import instrumentsRouter from "./instruments";
 import notificationsRouter from "./notifications";
 import importRouter from "./import";
@@ -16,6 +17,9 @@ router.use(attachUser);
 
 // Kirish/chiqish va foydalanuvchilar (o'z ichida ruxsatlarni tekshiradi).
 router.use(authRouter);
+
+// So'rovlar: sex vakili ham yubora oladi (o'z ichida ruxsatlarni tekshiradi).
+router.use(requestsRouter);
 
 // Qolgan hamma narsa: faqat kirgan foydalanuvchiga;
 // o'zgartirish (POST/PATCH/DELETE) faqat adminga (bo'lim xodimi).

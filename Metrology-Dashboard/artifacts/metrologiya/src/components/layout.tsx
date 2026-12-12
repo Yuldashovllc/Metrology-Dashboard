@@ -1,20 +1,33 @@
 import { Link, useLocation } from "wouter";
-import { Activity, Wrench, Bell, FileUp, Factory, ScanLine, BarChart2, Users, LogOut } from "lucide-react";
+import { Activity, Wrench, Bell, FileUp, Factory, ScanLine, BarChart2, Users, LogOut, ClipboardList } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetInstrumentSummary } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
+import { useQuery } from "@tanstack/react-query";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const { data: summary } = useGetInstrumentSummary();
   const overdueCount = summary?.overdue ?? 0;
   const { user, isAdmin, logout } = useAuth();
+  // Admin uchun: ko'rib chiqilmagan (yangi) so'rovlar soni
+  const { data: reqCount } = useQuery({
+    queryKey: ["requests-count"],
+    queryFn: async () => {
+      const res = await fetch("/api/requests/count");
+      return res.ok ? ((await res.json()) as { yangi: number }) : { yangi: 0 };
+    },
+    enabled: isAdmin,
+    refetchInterval: 60_000,
+  });
+  const newRequests = isAdmin ? (reqCount?.yangi ?? 0) : 0;
 
-  const navItems = [
+  const navItems: { href: string; icon: typeof Activity; label: string; badge?: number }[] = [
     { href: "/", icon: Activity, label: "Bosh sahifa" },
     { href: "/workshops", icon: Factory, label: "Sexlar" },
     { href: "/statistics", icon: BarChart2, label: "Statistika" },
     { href: "/qr-scan", icon: ScanLine, label: "QR Skaner" },
+    { href: "/requests", icon: ClipboardList, label: "So'rovlar", badge: newRequests },
     // Ma'lumotni o'zgartirish faqat bo'lim xodimiga (admin).
     ...(isAdmin
       ? [
@@ -36,7 +49,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
 
         <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto">
-          {navItems.map(({ href, icon: Icon, label }) => (
+          {navItems.map(({ href, icon: Icon, label, badge }) => (
             <Link
               key={href}
               href={href}
@@ -48,7 +61,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
               )}
             >
               <Icon className="w-4 h-4" />
-              {label}
+              <span className="flex-1">{label}</span>
+              {!!badge && (
+                <span className="flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-[#DBEAFE] text-[#1D4ED8] text-xs font-semibold">
+                  {badge}
+                </span>
+              )}
             </Link>
           ))}
 

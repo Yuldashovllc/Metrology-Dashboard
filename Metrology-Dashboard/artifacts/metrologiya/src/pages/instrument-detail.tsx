@@ -27,7 +27,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Save, Trash2, Loader2, Info, History, ArrowRight, QrCode } from "lucide-react";
+import { ArrowLeft, Save, Trash2, Loader2, Info, History, ArrowRight, QrCode, ClipboardList } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { InstrumentStatus } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
@@ -159,8 +159,16 @@ export default function InstrumentDetail() {
             <p className="text-sm text-[#6E6E73] font-mono mt-1">SN: {instrument.zavodRaqami}</p>
           </div>
         </div>
-        <div>
+        <div className="flex items-center gap-3">
           {getStatusBadge(instrument.status, instrument.qolganKun)}
+          <button
+            type="button"
+            onClick={() => setLocation(`/requests?instrumentId=${instrumentId}`)}
+            className="flex items-center gap-2 px-3 py-1.5 bg-white border border-[#E5E5EA] text-[#1D1D1F] rounded-lg text-xs font-medium hover:bg-[#F5F5F7] transition-colors"
+          >
+            <ClipboardList className="w-4 h-4" />
+            So'rov yuborish
+          </button>
         </div>
       </div>
 
