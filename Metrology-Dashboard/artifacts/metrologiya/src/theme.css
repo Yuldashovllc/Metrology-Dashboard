@@ -212,16 +212,89 @@
   --surface: #271d19;
 }
 
-/* Korxona uslubi: logotip va ranglar kelganda shu blokni oching.
- * Odatda uchta rang yetarli: asosiy rang (--c-0071e3), yon panel (--c-0f172a, --c-1e3a5f) va sahifa foni (--c-f0f4ff).
-:root[data-theme="korxona"] {
-  --c-0071e3: #000000;
-  --c-0077ed: #000000;
-  --c-0f172a: #000000;
-  --c-1e3a5f: #000000;
-  --c-f0f4ff: #ffffff;
+/* Korxona uslubi: ranglar logotipdan olingan (asosiy ko'k #326c9e, to'q ko'k #254b92, och ko'k #afc8dc).
+ * Holat ranglari (qizil, sariq, yashil) Klassik uslubdagidek qoladi. */
+:root[data-theme="korxona"] { /* Korxona, yorug' */
+  --c-1d1d1f: #16202b;
+  --c-6e6e73: #4f5d6b;
+  --c-6b7280: #4f5d6b;
+  --c-94a3b8: #9fb3c8;
+  --c-f0f4ff: #eef3f9;
+  --c-f5f5f7: #f3f7fb;
+  --c-f3f4f6: #f3f7fb;
+  --c-f8faff: #f3f7fb;
+  --c-f0f7ff: #f3f7fb;
+  --c-eef2ff: #e3ecf5;
+  --c-e0e7ff: #e3ecf5;
+  --c-3730a3: #254b92;
+  --c-e5e5ea: #d5e1ec;
+  --c-0071e3: #326c9e;
+  --c-2563eb: #326c9e;
+  --c-1d4ed8: #326c9e;
+  --c-0077ed: #2a5c88;
+  --c-1e40af: #254b92;
+  --c-60a5fa: #afc8dc;
+  --c-dbeafe: #dbe7f2;
+  --c-eff6ff: #dbe7f2;
+  --c-bfdbfe: #afc8dc;
+  --c-0f172a: #1b2f55;
+  --c-1e3a5f: #254b92;
+  --c-1e293b: #2a5599;
+  --surface: #ffffff;
 }
-*/
+
+:root[data-theme="korxona"].dark { /* Korxona, qorong'i */
+  --c-1d1d1f: #e8eef5;
+  --c-6e6e73: #a7b6c6;
+  --c-6b7280: #a7b6c6;
+  --c-94a3b8: #8aa0b8;
+  --c-f0f4ff: #0f151d;
+  --c-f5f5f7: #1f2a37;
+  --c-f3f4f6: #1f2a37;
+  --c-f8faff: #1f2a37;
+  --c-f0f7ff: #1f2a37;
+  --c-eef2ff: #1d2938;
+  --c-e0e7ff: #1d2938;
+  --c-3730a3: #afc8dc;
+  --c-e5e5ea: #2b3a4b;
+  --c-0071e3: #4a86c0;
+  --c-2563eb: #4a86c0;
+  --c-1d4ed8: #4a86c0;
+  --c-0077ed: #5b94cb;
+  --c-1e40af: #afc8dc;
+  --c-60a5fa: #afc8dc;
+  --c-dbeafe: #1a2c42;
+  --c-eff6ff: #1a2c42;
+  --c-bfdbfe: #24405f;
+  --c-0f172a: #0b1220;
+  --c-1e3a5f: #14243f;
+  --c-1e293b: #1d3157;
+  --surface: #18202b;
+}
+
+:root[data-theme="korxona"].dark {
+  --c-c0392b: #f87171; --c-dc2626: #f87171; --c-b91c1c: #fca5a5; --c-991b1b: #fca5a5; --c-fee2e2: #3b1c1c; --c-fff1f2: #3b1c1c; --c-fecaca: #5c2626;
+  --c-d97706: #f59e0b; --c-b45309: #fbbf24; --c-fef3c7: #3a2c10; --c-fffbeb: #3a2c10; --c-fde68a: #5c4512;
+  --c-16a34a: #22c55e; --c-1a7f37: #22c55e; --c-15803d: #4ade80; --c-dcfce7: #12301f; --c-d1fae5: #12301f; --c-d1fadf: #12301f; --c-ecfdf5: #12301f; --c-f0fdf4: #12301f; --c-a7f3d0: #1d4d31;
+}
+:root[data-theme="korxona"] {
+  --primary: 208 52% 41%;
+  --ring: 208 52% 41%;
+  --background: 213 50% 95%;
+}
+:root[data-theme="korxona"].dark {
+  --background: 215 32% 9%;
+  --foreground: 213 38% 93%;
+  --card: 214 28% 13%;
+  --card-foreground: 213 38% 93%;
+  --popover: 214 28% 13%;
+  --popover-foreground: 213 38% 93%;
+  --primary: 209 49% 52%;
+  --ring: 209 49% 52%;
+  --muted-foreground: 211 17% 72%;
+  --border: 212 27% 23%;
+  --input: 212 27% 23%;
+}
 
 :root.dark { color-scheme: dark; }
 :root[data-theme="sanoat"] {
@@ -256,7 +329,9 @@
 @media print {
   :root.dark,
   :root[data-theme="sanoat"],
-  :root[data-theme="sanoat"].dark {
+  :root[data-theme="sanoat"].dark,
+  :root[data-theme="korxona"],
+  :root[data-theme="korxona"].dark {
     --c-6e6e73: #6e6e73;
     --c-1d1d1f: #1d1d1f;
     --c-f5f5f7: #f5f5f7;
