@@ -8,7 +8,7 @@ import app from "../src/app";
 import { ensureInitialAdmin } from "../src/lib/auth";
 import { ensureWorkshops } from "../src/lib/workshops";
 import { addDays } from "../src/lib/instrument-query";
-import { todayInTz } from "../src/lib/status";
+import { addMonths, todayInTz } from "../src/lib/status";
 import { takrorQulfi } from "../src/lib/takror";
 
 // API testlari haqiqiy PostgreSQL bazasida ishlaydi va uni har safar tozalaydi.
@@ -112,7 +112,7 @@ describe.skipIf(!BAZA_BOR)("API (haqiqiy baza)", () => {
     if (!nomi.includes("test")) {
       throw new Error(`Bu baza test bazasiga o'xshamaydi ("${nomi}"). Ishchi baza tozalanib ketmasligi uchun testlar to'xtatildi.`);
     }
-    await db.execute(sql`truncate calibration_history, requests, instruments, sessions, users, workshops restart identity cascade`);
+    await db.execute(sql`truncate qiyoslash_etalonlari, etalon_qiyoslashlari, etalonlar, calibration_history, requests, instruments, sessions, users, workshops restart identity cascade`);
     await ensureInitialAdmin();
     await ensureWorkshops();
     server = app.listen(0);
@@ -331,6 +331,192 @@ describe.skipIf(!BAZA_BOR)("API (haqiqiy baza)", () => {
       }
       expect(idlar.size).toBe(jami);
       expect((await api("/api/instruments/page?limit=0", { cookie: adminCookie })).status).toBe(400);
+    });
+  });
+
+  describe("etalonlar registri", () => {
+    const bugun = () => todayInTz();
+    let e1 = 0; // muddatlari orasida uzilish bor
+    let e2 = 0; // keyin yaroqsiz deb topiladi
+    let asbobId = 0;
+
+    function etalon(nomi: string, zavodRaqami: string, sana: string, amalQilishMuddati?: string, qoshimcha: Record<string, unknown> = {}) {
+      return { nomi, zavodRaqami, kattalik: "Bosim", sana, amalQilishMuddati, guvohnomaRaqami: `G-${zavodRaqami}`, ...qoshimcha };
+    }
+
+    it("etalon qo'shiladi, takror 409, ko'ruvchi qo'sha olmaydi", async () => {
+      const r = await api("/api/etalonlar", {
+        cookie: adminCookie,
+        json: etalon("Bosim kalibratori Метран-517", "E-1", addDays(bugun(), -400), addDays(bugun(), -35)),
+      });
+      expect(r.status).toBe(201);
+      e1 = r.body.id;
+      expect(r.body.status).toBe("overdue");
+      expect(r.body.oxirgiQiyoslov).toBe(addDays(bugun(), -400));
+
+      const takror = await api("/api/etalonlar", {
+        cookie: adminCookie,
+        json: etalon("  bosim kalibratori метран-517 ", "e-1", addDays(bugun(), -10), addDays(bugun(), 300)),
+      });
+      expect(takror.status).toBe(409);
+
+      const c = await kirish("kuzatuvchi", "kuzatuvchi-parol-1");
+      expect((await api("/api/etalonlar", { cookie: c })).status).toBe(200);
+      expect((await api("/api/etalonlar", { cookie: c, json: etalon("Ruxsatsiz", "E-X", bugun(), addDays(bugun(), 10)) })).status).toBe(403);
+    });
+
+    it("muddat berilmasa MPI dan hisoblanadi, ikkalasi ham bo'lmasa 400", async () => {
+      const yoq = await api("/api/etalonlar", { cookie: adminCookie, json: etalon("Muddatsiz", "E-0", addDays(bugun(), -5)) });
+      expect(yoq.status).toBe(400);
+      const sana = addDays(bugun(), -200);
+      const r = await api("/api/etalonlar", { cookie: adminCookie, json: etalon("Termometr etaloni", "E-2", sana, undefined, { mpiOy: 12 }) });
+      expect(r.status).toBe(201);
+      e2 = r.body.id;
+      expect(r.body.keyingiQiyoslov).toBe(addMonths(sana, 12));
+      expect(r.body.status).toBe("active");
+    });
+
+    it("yangi qiyoslash yozuvi kartani yangilaydi; yagona yozuvni o'chirib bo'lmaydi", async () => {
+      const q = await api(`/api/etalonlar/${e1}/qiyoslashlar`, {
+        cookie: adminCookie,
+        json: { sana: addDays(bugun(), -30), amalQilishMuddati: addDays(bugun(), 335), guvohnomaRaqami: "G-E-1-2" },
+      });
+      expect(q.status).toBe(201);
+      expect(q.body.etalon.status).toBe("active");
+      expect(q.body.etalon.keyingiQiyoslov).toBe(addDays(bugun(), 335));
+      expect(q.body.etalon.guvohnomaRaqami).toBe("G-E-1-2");
+
+      const yozuvlar = (await api(`/api/etalonlar/${e2}/qiyoslashlar`, { cookie: adminCookie })).body;
+      expect(yozuvlar).toHaveLength(1);
+      const del = await api(`/api/etalonlar/${e2}/qiyoslashlar/${yozuvlar[0].id}`, { method: "DELETE", cookie: adminCookie });
+      expect(del.status).toBe(409);
+    });
+
+    it("tanlov ro'yxati berilgan kunda yaroqlilikni ko'rsatadi", async () => {
+      const uzilishda = (await api(`/api/etalonlar?sana=${addDays(bugun(), -33)}`, { cookie: adminCookie })).body as any[];
+      expect(uzilishda.find((e) => e.id === e1).yaroqliEdi).toBe(false);
+      expect(uzilishda.find((e) => e.id === e2).yaroqliEdi).toBe(true);
+      const bugungi = (await api(`/api/etalonlar?sana=${bugun()}`, { cookie: adminCookie })).body as any[];
+      expect(bugungi.find((e) => e.id === e1).yaroqliEdi).toBe(true);
+      expect((await api("/api/etalonlar?sana=2026-02-30", { cookie: adminCookie })).status).toBe(400);
+    });
+
+    it("asbob yaroqli etalon bilan qiyoslanadi: sana, tarix va bog'lanish saqlanadi", async () => {
+      const a = await api("/api/instruments", { cookie: adminCookie, json: { ...asbob("Etalon bilan manometr", "EM-1", addDays(bugun(), 5)), mpiOy: 12 } });
+      asbobId = a.body.id;
+      const sana = addDays(bugun(), -50);
+      const r = await api(`/api/instruments/${asbobId}/qiyoslash`, {
+        cookie: adminCookie,
+        json: { sana, etalonIds: [e2], guvohnomaRaqami: "Q-77" },
+      });
+      expect(r.status).toBe(201);
+      expect(r.body.keyingiQiyoslov).toBe(addMonths(sana, 12));
+      expect(r.body.ogohlantirishlar).toEqual([]);
+
+      const karta = (await api(`/api/instruments/${asbobId}`, { cookie: adminCookie })).body;
+      expect(karta.oxirgiQiyoslov).toBe(sana);
+      expect(karta.guvohnomaRaqami).toBe("Q-77");
+      const tarix = (await api(`/api/instruments/${asbobId}/history`, { cookie: adminCookie })).body;
+      expect(tarix).toHaveLength(1);
+      expect(tarix[0].yangiSana).toBe(addMonths(sana, 12));
+      const bog = (await api(`/api/instruments/${asbobId}/etalonlar`, { cookie: adminCookie })).body;
+      expect(bog).toEqual([expect.objectContaining({ historyId: tarix[0].id, etalonId: e2, yaroqliEdi: true })]);
+    });
+
+    it("qiyoslash kuni muddati o'tgan etalon: tasdiqsiz 409, sababsiz 400, sabab bilan saqlanadi va belgilanadi", async () => {
+      const oldin = await sanoq("calibration_history", sql`instrument_id = ${asbobId}`);
+      const sana = addDays(bugun(), -33);
+      const yuborish = (tasdiq: boolean, ogohlantirishSababi?: string) =>
+        api(`/api/instruments/${asbobId}/qiyoslash`, {
+          cookie: adminCookie,
+          json: { sana, keyingiQiyoslov: addDays(sana, 365), etalonIds: [e1, e2], ogohlantirishniTasdiqlash: tasdiq, ogohlantirishSababi },
+        });
+      const r = await yuborish(false);
+      expect(r.status).toBe(409);
+      expect(r.body.ogohlantirishlar.map((o: any) => o.etalonId)).toEqual([e1]);
+      expect(await sanoq("calibration_history", sql`instrument_id = ${asbobId}`)).toBe(oldin);
+
+      // Tasdiq bor, lekin sabab yo'q yoki juda qisqa: saqlanmaydi.
+      expect((await yuborish(true)).status).toBe(400);
+      expect((await yuborish(true, "  ok  ")).status).toBe(400);
+      expect(await sanoq("calibration_history", sql`instrument_id = ${asbobId}`)).toBe(oldin);
+
+      const sabab = "Eski qog'oz jurnaldan kiritildi, 2025-yil";
+      const t = await yuborish(true, sabab);
+      expect(t.status).toBe(201);
+      expect(t.body.ogohlantirishlar).toHaveLength(1);
+      expect(t.body.ogohlantirishSababi).toBe(sabab);
+      const bog = (await api(`/api/instruments/${asbobId}/etalonlar`, { cookie: adminCookie })).body as any[];
+      const bu = bog.filter((b) => b.historyId === t.body.historyId);
+      expect(bu.find((b) => b.etalonId === e1).yaroqliEdi).toBe(false);
+      expect(bu.find((b) => b.etalonId === e2).yaroqliEdi).toBe(true);
+      expect(bu.every((b) => b.ogohlantirishSababi === sabab)).toBe(true);
+      // Oldingi oddiy qiyoslash belgilanmagan.
+      expect(bog.filter((b) => b.historyId !== t.body.historyId).every((b) => b.ogohlantirishSababi === null)).toBe(true);
+
+      const foyd = (await api(`/api/etalonlar/${e1}/foydalanish`, { cookie: adminCookie })).body;
+      expect(foyd.items.find((i: any) => i.historyId === t.body.historyId).ogohlantirishSababi).toBe(sabab);
+
+      // Tekshiruv ro'yxati: faqat sabab bilan saqlangan yozuv, hamma ko'ra oladi.
+      const audit = await api("/api/etalonlar/ogohlantirishli", { cookie: await kirish("kuzatuvchi", "kuzatuvchi-parol-1") });
+      expect(audit.status).toBe(200);
+      expect(audit.body).toEqual([
+        expect.objectContaining({ historyId: t.body.historyId, instrumentId: asbobId, qiyoslashSanasi: sana, ogohlantirishSababi: sabab }),
+      ]);
+      expect(audit.body[0].etalonlar).toContain("E-1");
+      expect(audit.body[0].etalonlar).toContain("E-2");
+    });
+
+    it("oxirgi qiyoslashdan oldingi sana, kelajak sana va hisobdan chiqarilgan etalon rad etiladi", async () => {
+      const eski = await api(`/api/instruments/${asbobId}/qiyoslash`, {
+        cookie: adminCookie,
+        json: { sana: addDays(bugun(), -60), etalonIds: [] },
+      });
+      expect(eski.status).toBe(400);
+      const kelajak = await api(`/api/instruments/${asbobId}/qiyoslash`, { cookie: adminCookie, json: { sana: addDays(bugun(), 1) } });
+      expect(kelajak.status).toBe(400);
+
+      const e3 = (await api("/api/etalonlar", { cookie: adminCookie, json: etalon("Arxiv etaloni", "E-3", addDays(bugun(), -10), addDays(bugun(), 300)) })).body.id;
+      expect((await api(`/api/etalonlar/${e3}`, { method: "DELETE", cookie: adminCookie })).status).toBe(204);
+      const r = await api(`/api/instruments/${asbobId}/qiyoslash`, { cookie: adminCookie, json: { sana: bugun(), etalonIds: [e3] } });
+      expect(r.status).toBe(400);
+      expect(r.body.error).toMatch(/hisobdan chiqarilgan/);
+      const ro = (await api("/api/etalonlar", { cookie: adminCookie })).body as any[];
+      expect(ro.map((e) => e.id)).not.toContain(e3);
+      expect((await api("/api/etalonlar?arxiv=1", { cookie: adminCookie })).body.map((e: any) => e.id)).toEqual([e3]);
+      expect((await api(`/api/etalonlar/${e3}/restore`, { method: "POST", cookie: adminCookie })).body.holat).toBe("ishlatilmoqda");
+    });
+
+    it("yaroqsiz natija etalonni yaroqsiz qiladi va shubhali qiyoslashlar boshlanadigan sanani beradi", async () => {
+      const q = await api(`/api/etalonlar/${e2}/qiyoslashlar`, {
+        cookie: adminCookie,
+        json: { sana: addDays(bugun(), -10), natija: "yaroqsiz", guvohnomaRaqami: "Yaroqsizlik bildirishnomasi 5" },
+      });
+      expect(q.status).toBe(201);
+      expect(q.body.etalon.status).toBe("yaroqsiz");
+      expect(q.body.yozuv.amalQilishMuddati).toBeNull();
+
+      // Eski guvohnoma muddati hali tugamagan bo'lsa ham, yaroqsiz natijadan keyin yaroqsiz.
+      const keyin = (await api(`/api/etalonlar?sana=${addDays(bugun(), -5)}`, { cookie: adminCookie })).body as any[];
+      expect(keyin.find((e) => e.id === e2).yaroqliEdi).toBe(false);
+
+      const f = (await api(`/api/etalonlar/${e2}/foydalanish`, { cookie: adminCookie })).body;
+      expect(f.shubhaliDan).toBe(addDays(bugun(), -200));
+      expect(f.items).toHaveLength(2);
+      expect(f.items.every((i: any) => i.yaroqliEdi === true)).toBe(true);
+
+      const s = (await api("/api/etalonlar/summary", { cookie: adminCookie })).body;
+      expect(s).toMatchObject({ total: 3, active: 2, yaroqsiz: 1, overdue: 0 });
+    });
+
+    it("qiyoslash yozuvini o'chirsa, karta oldingi yozuvdan qayta hisoblanadi", async () => {
+      const yozuvlar = (await api(`/api/etalonlar/${e2}/qiyoslashlar`, { cookie: adminCookie })).body as any[];
+      const yaroqsiz = yozuvlar.find((y) => y.natija === "yaroqsiz");
+      expect((await api(`/api/etalonlar/${e2}/qiyoslashlar/${yaroqsiz.id}`, { method: "DELETE", cookie: adminCookie })).status).toBe(204);
+      const e = (await api(`/api/etalonlar/${e2}`, { cookie: adminCookie })).body;
+      expect(e.status).toBe("active");
+      expect(e.oxirgiNatija).toBe("yaroqli");
+      expect(e.foydalanishSoni).toBe(2);
     });
   });
 

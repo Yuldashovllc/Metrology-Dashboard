@@ -6,6 +6,7 @@ import instrumentsRouter from "./instruments";
 import notificationsRouter from "./notifications";
 import importRouter from "./import";
 import workshopsRouter from "./workshops";
+import etalonlarRouter from "./etalonlar";
 import { adminForWrites, attachUser, requireAuth } from "../lib/auth";
 
 const router: IRouter = Router();
@@ -27,6 +28,7 @@ router.use(requestsRouter);
 router.use(requireAuth, adminForWrites);
 router.use(importRouter);
 router.use(workshopsRouter);
+router.use(etalonlarRouter);
 router.use(instrumentsRouter);
 router.use(notificationsRouter);
 

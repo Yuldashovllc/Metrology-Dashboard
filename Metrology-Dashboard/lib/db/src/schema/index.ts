@@ -3,3 +3,4 @@ export * from "./history";
 export * from "./workshops";
 export * from "./users";
 export * from "./requests";
+export * from "./etalonlar";
