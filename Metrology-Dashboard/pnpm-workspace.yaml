@@ -74,6 +74,15 @@ onlyBuiltDependencies:
   - msw
   - unrs-resolver
 
+# pnpm 11 va undan yangi versiyalar onlyBuiltDependencies o'rniga allowBuilds'ni o'qiydi
+# va ruxsat berilmagan build skriptini xato (ERR_PNPM_IGNORED_BUILDS) deb to'xtatadi.
+# Ikkala ro'yxat bir xil bo'lishi kerak.
+allowBuilds:
+  '@swc/core': true
+  esbuild: true
+  msw: true
+  unrs-resolver: true
+
 overrides:
   # Faqat linux-x64 (Replit/CI) va win32-x64 (zavoddagi Windows kompyuter) binarlari qoldiriladi,
   # qolgan platformalar chiqarib tashlanadi.

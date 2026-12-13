@@ -6,7 +6,12 @@ if (!process.env.DATABASE_URL) {
 }
 
 export default defineConfig({
-  schema: path.join(__dirname, "./src/schema/index.ts"),
+  // drizzle-kit yo'lni glob bilan qidiradi, glob esa Windows'dagi teskari slash'ni
+  // (C:\Users\...) tushunmaydi. Shuning uchun yo'l har doim "/" bilan beriladi.
+  schema: path
+    .join(__dirname, "./src/schema/index.ts")
+    .split(path.sep)
+    .join("/"),
   dialect: "postgresql",
   dbCredentials: {
     url: process.env.DATABASE_URL,
