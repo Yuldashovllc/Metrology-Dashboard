@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
+import bilimRouter from "./bilim";
 import authRouter from "./auth";
 import requestsRouter from "./requests";
 import instrumentsRouter from "./instruments";
@@ -25,6 +26,8 @@ router.use(requestsRouter);
 // Qolgan hamma narsa: faqat kirgan foydalanuvchiga;
 // o'zgartirish (POST/PATCH/DELETE) faqat adminga (bo'lim xodimi).
 router.use(requireAuth, adminForWrites);
+// Bilim bazasi: o'qish hammaga, yozish faqat bo'lim xodimiga.
+router.use(bilimRouter);
 router.use(importRouter);
 router.use(workshopsRouter);
 router.use(instrumentsRouter);
