@@ -11,6 +11,7 @@ import PrintReport from "@/pages/print-report";
 import Notifications from "@/pages/notifications";
 import ImportPage from "@/pages/import";
 import InstrumentLabel from "@/pages/instrument-label";
+import HisoblagichlarPage from "@/pages/hisoblagichlar";
 import Workshops from "@/pages/workshops";
 import WorkshopDetail from "@/pages/workshop-detail";
 import QrScan from "@/pages/qr-scan";
@@ -52,6 +53,7 @@ function Router() {
             <Route path="/statistics" component={Statistics} />
             <Route path="/plan" component={PlanPage} />
             <Route path="/users" component={UsersPage} />
+            <Route path="/hisoblagichlar" component={HisoblagichlarPage} />
             <Route path="/requests" component={RequestsPage} />
             <Route path="/about" component={AboutPage} />
             <Route path="/archive" component={ArchivePage} />

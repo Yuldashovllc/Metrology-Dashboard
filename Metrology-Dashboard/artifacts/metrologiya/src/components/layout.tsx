@@ -3,6 +3,7 @@ import { Activity, Wrench, Bell, FileUp, Factory, ScanLine, BarChart2, Users, Lo
 import { cn } from "@/lib/utils";
 import { useGetInstrumentSummary } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
+import { Calculator } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { THEMES, useTheme, type ThemeName } from "@/lib/theme";
 
@@ -31,6 +32,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/plan", icon: CalendarRange, label: "Yillik reja" },
     { href: "/qr-scan", icon: ScanLine, label: "QR Skaner" },
     { href: "/requests", icon: ClipboardList, label: "So'rovlar", badge: newRequests },
+    { href: "/hisoblagichlar", icon: Calculator, label: "Hisoblagichlar" },
     { href: "/about", icon: BookOpen, label: "Bo'lim haqida" },
     // Ma'lumotni o'zgartirish faqat bo'lim xodimiga (admin).
     ...(isAdmin
