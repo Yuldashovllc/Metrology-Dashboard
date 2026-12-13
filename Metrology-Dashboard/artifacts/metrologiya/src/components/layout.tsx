@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { useGetInstrumentSummary } from "@workspace/api-client-react";
 import { GraduationCap } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { Calculator } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { THEMES, useTheme, type ThemeName } from "@/lib/theme";
 import { apiJson, type EtalonSummary } from "@/lib/etalonlar";
@@ -41,6 +42,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/etalonlar", icon: Ruler, label: "Etalonlar", badge: etalonMuammo },
     { href: "/qr-scan", icon: ScanLine, label: "QR Skaner" },
     { href: "/requests", icon: ClipboardList, label: "So'rovlar", badge: newRequests },
+    { href: "/hisoblagichlar", icon: Calculator, label: "Hisoblagichlar" },
     { href: "/about", icon: BookOpen, label: "Bo'lim haqida" },
     { href: "/bilim", icon: GraduationCap, label: "Bilim bazasi" },
     // Ma'lumotni o'zgartirish faqat bo'lim xodimiga (admin).
