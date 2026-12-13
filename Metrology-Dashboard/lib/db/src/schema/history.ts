@@ -9,6 +9,9 @@ export const calibrationHistoryTable = pgTable("calibration_history", {
   eskiSana: date("eski_sana").notNull(),
   yangiSana: date("yangi_sana").notNull(),
   izoh: text("izoh"),
+  // Ishchi asbob qiyoslangan kun ("Qiyoslashni qayd etish" orqali). Oddiy sana
+  // o'zgartirishlarida bo'sh. Qaysi etalonlar ishlatilgani: qiyoslash_etalonlari.
+  qiyoslashSanasi: date("qiyoslash_sanasi"),
   // Kim o'zgartirgan (login). Eski yozuvlarda bo'sh.
   changedBy: text("changed_by"),
   changedAt: timestamp("changed_at", { withTimezone: true }).notNull().defaultNow(),

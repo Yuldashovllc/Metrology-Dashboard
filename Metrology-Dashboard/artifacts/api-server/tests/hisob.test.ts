@@ -3,6 +3,7 @@ import { addMonths, computeStatus, todayInTz } from "../src/lib/status";
 import { addDays, likeNaqsh } from "../src/lib/instrument-query";
 import { takrorKaliti } from "../src/lib/takror";
 import { parseDate, parseHolat, parseMpi, sarlavhaXaritasi } from "../src/routes/import";
+import { etalonStatusi } from "../src/lib/etalon";
 
 // Bu testlar bazasiz ishlaydi: holat qoidasi, sanalar va Excel qatorlarini o'qish.
 
@@ -115,5 +116,20 @@ describe("sarlavhaXaritasi (shablon sarlavhalari)", () => {
   it("ruscha sarlavhalar", () => {
     const m = sarlavhaXaritasi(["наименование", "заводской номер", "цех", "дата следующей поверки"]);
     expect(m).toMatchObject({ nomi: 0, zavodRaqami: 1, sex: 2, keyingiQiyoslov: 3 });
+  });
+});
+
+describe("etalon holati", () => {
+  const bugun = todayInTz();
+  it("yaroqsiz natija muddatdan ustun turadi", () => {
+    expect(etalonStatusi({ keyingiQiyoslov: addDays(bugun, 200), holat: "ishlatilmoqda", oxirgiNatija: "yaroqsiz" }).status).toBe("yaroqsiz");
+  });
+  it("konservatsiyadagi etalon yaroqsiz yoki muddati o'tgan deb ko'rsatilmaydi", () => {
+    expect(etalonStatusi({ keyingiQiyoslov: addDays(bugun, -5), holat: "konservatsiyada", oxirgiNatija: "yaroqsiz" }).status).toBe("konservatsiya");
+  });
+  it("yaroqli etalon asbob bilan bir xil chegaralarda", () => {
+    expect(etalonStatusi({ keyingiQiyoslov: bugun, holat: "ishlatilmoqda", oxirgiNatija: "yaroqli" })).toEqual({ status: "due_soon", qolganKun: 0 });
+    expect(etalonStatusi({ keyingiQiyoslov: addDays(bugun, -1), holat: "tamirda", oxirgiNatija: "yaroqli" }).status).toBe("overdue");
+    expect(etalonStatusi({ keyingiQiyoslov: addDays(bugun, 31), holat: "ishlatilmoqda", oxirgiNatija: "yaroqli" }).status).toBe("active");
   });
 });

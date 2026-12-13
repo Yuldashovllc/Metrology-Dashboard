@@ -35,6 +35,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { InstrumentStatus } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
 import { SexSelect } from "@/lib/sexlar";
+import { AsbobQiyoslash, TarixEtalonlari, useAsbobEtalonlari } from "@/components/asbob-qiyoslash";
 
 export default function InstrumentDetail() {
   const { id } = useParams();
@@ -57,6 +58,8 @@ export default function InstrumentDetail() {
   const { data: history = [] } = useGetInstrumentHistory(instrumentId, {
     query: { enabled: !!instrumentId, queryKey: getGetInstrumentHistoryQueryKey(instrumentId) }
   });
+
+  const { data: tarixEtalonlari = [] } = useAsbobEtalonlari(instrumentId);
 
   const form = useForm<InstrumentFormValues>({
     resolver: zodResolver(instrumentSchema),
@@ -419,6 +422,17 @@ export default function InstrumentDetail() {
         </div>
       </div>
 
+      {canEdit && (
+        <div className="bg-[color:var(--surface)] rounded-xl shadow-sm p-6">
+          <AsbobQiyoslash
+            instrumentId={instrumentId}
+            mpiOy={instrument.mpiOy}
+            oxirgiQiyoslov={instrument.oxirgiQiyoslov}
+            tashkilot={instrument.tashkilot}
+          />
+        </div>
+      )}
+
       <div className="bg-[color:var(--surface)] rounded-xl shadow-sm overflow-hidden">
         <div className="px-6 py-5 border-b border-[color:var(--c-f5f5f7)] flex items-center gap-2">
           <History className="w-4 h-4 text-[color:var(--c-6e6e73)]" />
@@ -454,6 +468,7 @@ export default function InstrumentDetail() {
                   {entry.izoh && entry.eskiSana !== entry.yangiSana && (
                     <p className="text-xs text-[color:var(--c-6e6e73)] mt-0.5">{entry.izoh}</p>
                   )}
+                  <TarixEtalonlari etalonlar={tarixEtalonlari.filter((t) => t.historyId === entry.id)} />
                   <p className="text-xs text-[color:var(--c-94a3b8)] mt-0.5 flex items-center gap-1">
                     <User className="w-3 h-3" />
                     {entry.changedBy ?? "noma'lum (eski yozuv)"}

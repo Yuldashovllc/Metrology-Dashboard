@@ -1,10 +1,11 @@
 import { Link, useLocation } from "wouter";
-import { Activity, Wrench, Bell, FileUp, Factory, ScanLine, BarChart2, Users, LogOut, ClipboardList, BookOpen, CalendarRange, Moon, Sun, Archive } from "lucide-react";
+import { Activity, Wrench, Bell, FileUp, Factory, ScanLine, BarChart2, Users, LogOut, ClipboardList, BookOpen, CalendarRange, Moon, Sun, Archive, Ruler } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetInstrumentSummary } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
 import { THEMES, useTheme, type ThemeName } from "@/lib/theme";
+import { apiJson, type EtalonSummary } from "@/lib/etalonlar";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -23,12 +24,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
     refetchInterval: 60_000,
   });
   const newRequests = isAdmin ? (reqCount?.yangi ?? 0) : 0;
+  // Muddati o'tgan yoki yaroqsiz deb topilgan etalonlar soni
+  const { data: etalonSummary } = useQuery({
+    queryKey: ["etalon-summary"],
+    queryFn: () => apiJson<EtalonSummary>("/api/etalonlar/summary"),
+    refetchInterval: 5 * 60_000,
+  });
+  const etalonMuammo = (etalonSummary?.overdue ?? 0) + (etalonSummary?.yaroqsiz ?? 0);
 
   const navItems: { href: string; icon: typeof Activity; label: string; badge?: number }[] = [
     { href: "/", icon: Activity, label: "Bosh sahifa" },
     { href: "/workshops", icon: Factory, label: "Sexlar" },
     { href: "/statistics", icon: BarChart2, label: "Statistika" },
     { href: "/plan", icon: CalendarRange, label: "Yillik reja" },
+    { href: "/etalonlar", icon: Ruler, label: "Etalonlar", badge: etalonMuammo },
     { href: "/qr-scan", icon: ScanLine, label: "QR Skaner" },
     { href: "/requests", icon: ClipboardList, label: "So'rovlar", badge: newRequests },
     { href: "/about", icon: BookOpen, label: "Bo'lim haqida" },

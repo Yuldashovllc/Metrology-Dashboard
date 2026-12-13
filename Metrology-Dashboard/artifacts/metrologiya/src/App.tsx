@@ -21,6 +21,9 @@ import RequestsPage from "@/pages/requests";
 import AboutPage from "@/pages/about";
 import ArchivePage from "@/pages/archive";
 import PlanPage from "@/pages/plan";
+import EtalonlarPage from "@/pages/etalonlar";
+import EtalonFormPage from "@/pages/etalon-form";
+import EtalonDetailPage from "@/pages/etalon-detail";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { ThemeProvider } from "@/lib/theme";
 
@@ -55,6 +58,9 @@ function Router() {
             <Route path="/requests" component={RequestsPage} />
             <Route path="/about" component={AboutPage} />
             <Route path="/archive" component={ArchivePage} />
+            <Route path="/etalonlar" component={EtalonlarPage} />
+            <Route path="/etalonlar/yangi" component={EtalonFormPage} />
+            <Route path="/etalonlar/:id" component={EtalonDetailPage} />
             <Route path="/workshops" component={Workshops} />
             <Route path="/workshops/:sex" component={WorkshopDetail} />
             <Route path="/instruments/:id" component={InstrumentDetail} />
