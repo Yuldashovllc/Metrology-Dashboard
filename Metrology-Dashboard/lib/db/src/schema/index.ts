@@ -1,3 +1,4 @@
+export * from "./bilim";
 export * from "./instruments";
 export * from "./history";
 export * from "./workshops";

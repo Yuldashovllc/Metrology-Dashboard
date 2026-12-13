@@ -5,6 +5,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import { Layout } from "@/components/layout";
 import Dashboard from "@/pages/dashboard";
+import BilimPage from "@/pages/bilim";
+import BilimMaqolaPage from "@/pages/bilim-maqola";
+import BilimFormaPage from "@/pages/bilim-forma";
 import InstrumentForm from "@/pages/instrument-form";
 import InstrumentDetail from "@/pages/instrument-detail";
 import PrintReport from "@/pages/print-report";
@@ -52,6 +55,10 @@ function Router() {
             <Route path="/notifications" component={Notifications} />
             <Route path="/import" component={ImportPage} />
             <Route path="/qr-scan" component={QrScan} />
+            <Route path="/bilim" component={BilimPage} />
+            <Route path="/bilim/yangi" component={BilimFormaPage} />
+            <Route path="/bilim/:id/tahrir" component={BilimFormaPage} />
+            <Route path="/bilim/:id" component={BilimMaqolaPage} />
             <Route path="/statistics" component={Statistics} />
             <Route path="/plan" component={PlanPage} />
             <Route path="/users" component={UsersPage} />
