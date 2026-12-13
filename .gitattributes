@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Windows .bat fayllari faqat CRLF bilan to'g'ri ishlaydi
+*.bat text eol=crlf

@@ -1,6 +1,8 @@
 name: CI
 
 # Har bir push va PR da: tiplar, ikkala build va testlar (haqiqiy PostgreSQL bilan).
+# "windows" ishi esa zavoddagi Windows kompyuterdagi holatni takrorlaydi:
+# pnpm 12 bilan o'rnatish, ikkala build, drizzle sxema yo'li va saytni-yangilash.bat.
 on:
   push:
     branches: [main]
@@ -74,3 +76,50 @@ jobs:
 
       - name: Testlar
         run: pnpm run test
+
+  windows:
+    # Ruslanning kompyuteri: Windows, Node 26, pnpm 12. Bu yerda baza yo'q
+    # (Windows runner'da service konteyner ishlamaydi), shuning uchun baza
+    # o'rniga drizzle sxemasi topilishi tekshiriladi.
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: Metrology-Dashboard
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.29.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: Metrology-Dashboard/pnpm-lock.yaml
+
+      - name: Paketlarni o'rnatish (pnpm 12)
+        run: pnpm install --frozen-lockfile
+
+      - name: API build
+        run: pnpm --filter @workspace/api-server run build
+
+      - name: Frontend build
+        run: pnpm --filter @workspace/metrologiya run build
+        env:
+          PORT: "5173"
+          BASE_PATH: /
+
+      - name: Drizzle sxema yo'li (bazasiz)
+        # export bazaga ulanmaydi, faqat sxemani o'qib SQL chiqaradi.
+        # Windows yo'li noto'g'ri bo'lsa "No schema files found" bilan yiqiladi.
+        working-directory: Metrology-Dashboard/lib/db
+        run: pnpm exec drizzle-kit export --config ./drizzle.config.ts
+        env:
+          DATABASE_URL: postgresql://sinov:sinov@127.0.0.1:1/sinov
+
+      - name: saytni-yangilash.bat (sinov rejimi)
+        shell: cmd
+        run: saytni-yangilash.bat sinov
