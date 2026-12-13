@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { useGetInstrumentSummary } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
+import { Library } from "lucide-react";
 import { THEMES, useTheme, type ThemeName } from "@/lib/theme";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -27,6 +28,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const navItems: { href: string; icon: typeof Activity; label: string; badge?: number }[] = [
     { href: "/", icon: Activity, label: "Bosh sahifa" },
     { href: "/workshops", icon: Factory, label: "Sexlar" },
+    { href: "/hujjatlar", icon: Library, label: "Hujjatlar" },
     { href: "/statistics", icon: BarChart2, label: "Statistika" },
     { href: "/plan", icon: CalendarRange, label: "Yillik reja" },
     { href: "/qr-scan", icon: ScanLine, label: "QR Skaner" },

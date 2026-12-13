@@ -8,6 +8,7 @@ import Dashboard from "@/pages/dashboard";
 import InstrumentForm from "@/pages/instrument-form";
 import InstrumentDetail from "@/pages/instrument-detail";
 import PrintReport from "@/pages/print-report";
+import HujjatlarPage from "@/pages/hujjatlar";
 import Notifications from "@/pages/notifications";
 import ImportPage from "@/pages/import";
 import InstrumentLabel from "@/pages/instrument-label";
@@ -47,6 +48,7 @@ function Router() {
             <Route path="/" component={Dashboard} />
             <Route path="/instruments/new" component={InstrumentForm} />
             <Route path="/notifications" component={Notifications} />
+            <Route path="/hujjatlar" component={HujjatlarPage} />
             <Route path="/import" component={ImportPage} />
             <Route path="/qr-scan" component={QrScan} />
             <Route path="/statistics" component={Statistics} />
