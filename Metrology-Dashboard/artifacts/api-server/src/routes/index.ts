@@ -6,6 +6,7 @@ import requestsRouter from "./requests";
 import instrumentsRouter from "./instruments";
 import notificationsRouter from "./notifications";
 import importRouter from "./import";
+import hujjatlarRouter from "./hujjatlar";
 import workshopsRouter from "./workshops";
 import etalonlarRouter from "./etalonlar";
 import { adminForWrites, attachUser, requireAuth } from "../lib/auth";
@@ -34,5 +35,7 @@ router.use(workshopsRouter);
 router.use(etalonlarRouter);
 router.use(instrumentsRouter);
 router.use(notificationsRouter);
+// Hujjatlar kutubxonasi: o'qish hammaga, yozish faqat adminga.
+router.use(hujjatlarRouter);
 
 export default router;
