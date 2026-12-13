@@ -26,6 +26,20 @@ if (!basePath) {
   );
 }
 
+// Mahalliy ishga tushirishda (masalan Windows kompyuterda) brauzer /api so'rovlarini
+// Vite'ga yuboradi. Vite ularni api-serverga uzatishi kerak, aks holda javob 404 bo'ladi.
+// Manzil API_PROXY_TARGET bilan o'zgartiriladi, "off" qilsa o'chadi.
+// Replit'da /api ni platformaning o'zi yo'naltiradi, shuning uchun u yerda proxy qo'shilmaydi.
+const apiProxyTarget = (
+  process.env.API_PROXY_TARGET ?? "http://localhost:8080"
+).trim();
+const apiProxy =
+  process.env.REPL_ID === undefined &&
+  apiProxyTarget !== "" &&
+  apiProxyTarget !== "off"
+    ? { "/api": { target: apiProxyTarget, changeOrigin: false } }
+    : undefined;
+
 export default defineConfig({
   base: basePath,
   plugins: [
@@ -63,6 +77,7 @@ export default defineConfig({
     strictPort: true,
     host: "0.0.0.0",
     allowedHosts: true,
+    proxy: apiProxy,
     fs: {
       strict: true,
     },
