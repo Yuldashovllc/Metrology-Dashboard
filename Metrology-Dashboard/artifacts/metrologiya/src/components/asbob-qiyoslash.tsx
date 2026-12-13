@@ -9,6 +9,7 @@ import {
   ApiXato,
   INPUT,
   LABEL,
+  MIN_SABAB,
   refreshEtalonlar,
   TUGMA,
   TUGMA_OQ,
@@ -36,7 +37,9 @@ export function useAsbobEtalonlari(instrumentId: number) {
 /** Tarix yozuvi ostida: qaysi etalon bilan qiyoslangan va o'sha kuni yaroqli bo'lganmi. */
 export function TarixEtalonlari({ etalonlar }: { etalonlar: AsbobEtaloni[] }) {
   if (etalonlar.length === 0) return null;
+  const sabab = etalonlar.find((e) => e.ogohlantirishSababi)?.ogohlantirishSababi;
   return (
+    <>
     <div className="mt-1 flex flex-wrap items-center gap-2">
       <Ruler className="w-3 h-3 text-[color:var(--c-6e6e73)]" />
       {etalonlar.map((e) => (
@@ -48,6 +51,20 @@ export function TarixEtalonlari({ etalonlar }: { etalonlar: AsbobEtaloni[] }) {
         </span>
       ))}
     </div>
+    {sabab && <OgohlantirishSababi sabab={sabab} />}
+    </>
+  );
+}
+
+/** Yaroqsiz etalon bilan saqlangan qiyoslash belgisi va yozilgan sabab. */
+export function OgohlantirishSababi({ sabab }: { sabab: string }) {
+  return (
+    <p className="mt-1 flex gap-1.5 text-xs text-[color:var(--c-c0392b)]">
+      <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-px" />
+      <span>
+        <span className="font-medium">Yaroqsiz etalon bilan saqlangan.</span> Sabab: {sabab}
+      </span>
+    </p>
   );
 }
 
@@ -78,7 +95,9 @@ export function AsbobQiyoslash({
   const [tanlangan, setTanlangan] = useState<number[]>([]);
   const [ogohlantirishlar, setOgohlantirishlar] = useState<Ogohlantirish[]>([]);
   const [tasdiq, setTasdiq] = useState(false);
+  const [sabab, setSabab] = useState("");
   const [band, setBand] = useState(false);
+  const sababYetarli = sabab.trim().length >= MIN_SABAB;
 
   const sanaTogri = /^\d{4}-\d{2}-\d{2}$/.test(sana);
   const { data: etalonlar = [], isLoading } = useQuery({
@@ -114,6 +133,7 @@ export function AsbobQiyoslash({
           izoh: izoh.trim() || null,
           etalonIds: tanlangan,
           ogohlantirishniTasdiqlash: tasdiq,
+          ogohlantirishSababi: tasdiq ? sabab.trim() : null,
         },
       });
       await Promise.all([refreshInstruments(queryClient), refreshEtalonlar(queryClient)]);
@@ -122,6 +142,7 @@ export function AsbobQiyoslash({
       setIzoh("");
       setKeyingi("");
       setTanlangan([]);
+      setSabab("");
       yop();
     } catch (err) {
       const body = err instanceof ApiXato ? (err.body as { ogohlantirishlar?: Ogohlantirish[] } | null) : null;
@@ -230,6 +251,20 @@ export function AsbobQiyoslash({
             <input type="checkbox" checked={tasdiq} onChange={(e) => setTasdiq(e.target.checked)} />
             Bilaman, baribir saqlansin
           </label>
+          {tasdiq && (
+            <label className="space-y-2 block">
+              <span className={LABEL}>Sabab * (kamida {MIN_SABAB} belgi)</span>
+              <textarea
+                value={sabab}
+                onChange={(e) => setSabab(e.target.value)}
+                maxLength={1000}
+                required
+                placeholder="Masalan: 2025-yilgi qog'oz jurnaldan kiritildi"
+                className={`${INPUT} resize-none h-20 py-3`}
+              />
+              <span className="text-xs block">Sabab yozuv bilan saqlanadi va tarixda, etalon sahifasida va "Etalonlar" ro'yxatida ko'rinadi.</span>
+            </label>
+          )}
         </div>
       )}
 
@@ -237,7 +272,7 @@ export function AsbobQiyoslash({
         <button type="button" onClick={yop} disabled={band} className={TUGMA_OQ}>
           Bekor qilish
         </button>
-        <button type="submit" disabled={band || (ogohlantirishlar.length > 0 && !tasdiq)} className={TUGMA}>
+        <button type="submit" disabled={band || (ogohlantirishlar.length > 0 && (!tasdiq || !sababYetarli))} className={TUGMA}>
           {band && <Loader2 className="w-4 h-4 animate-spin" />} Saqlash
         </button>
       </div>

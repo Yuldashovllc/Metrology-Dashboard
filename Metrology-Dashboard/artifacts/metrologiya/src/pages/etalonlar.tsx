@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, Plus, Ruler, Search } from "lucide-react";
+import { AlertTriangle, Loader2, Plus, Ruler, Search } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { formatDateUz, HOLAT_NOMI } from "@/lib/utils";
 import {
@@ -13,6 +13,7 @@ import {
   type Etalon,
   type EtalonStatus,
   type EtalonSummary,
+  type OgohlantirishliQiyoslash,
 } from "@/lib/etalonlar";
 
 const FILTRLAR: { qiymat: "" | EtalonStatus; nomi: string }[] = [
@@ -43,6 +44,10 @@ export default function EtalonlarPage() {
     placeholderData: (oldingi) => oldingi,
   });
   const korinadi = filtr ? rows.filter((r) => r.status === filtr) : rows;
+  const { data: ogohlantirishli = [] } = useQuery({
+    queryKey: ["etalon-ogohlantirishli"],
+    queryFn: () => apiJson<OgohlantirishliQiyoslash[]>("/api/etalonlar/ogohlantirishli"),
+  });
 
   const kartalar = summary
     ? [
@@ -167,6 +172,50 @@ export default function EtalonlarPage() {
           </div>
         )}
       </div>
+
+      {ogohlantirishli.length > 0 && (
+        <section className={`${KARTA} overflow-hidden`}>
+          <div className="px-5 py-4 border-b border-[color:var(--c-f5f5f7)]">
+            <h2 className="font-semibold text-[color:var(--c-c0392b)] flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4" /> Yaroqsiz etalon bilan saqlangan qiyoslashlar ({ogohlantirishli.length})
+            </h2>
+            <p className="text-sm text-[color:var(--c-6e6e73)] mt-1">
+              Qiyoslash kuni etalon yaroqli bo'lmagan, lekin sabab yozilib saqlangan. Ichki tekshiruv va audit uchun (ISO/IEC 17025:2017, 7.10).
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs uppercase tracking-wide text-[color:var(--c-6e6e73)] border-b border-[color:var(--c-f5f5f7)]">
+                  <th className="px-5 py-3 font-medium">Sana</th>
+                  <th className="px-5 py-3 font-medium">Asbob</th>
+                  <th className="px-5 py-3 font-medium">Etalonlar</th>
+                  <th className="px-5 py-3 font-medium">Sabab</th>
+                  <th className="px-5 py-3 font-medium">Kim</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[color:var(--c-f5f5f7)]">
+                {ogohlantirishli.map((q) => (
+                  <tr key={q.historyId}>
+                    <td className="px-5 py-3 font-mono whitespace-nowrap">{formatDateUz(q.qiyoslashSanasi)}</td>
+                    <td className="px-5 py-3">
+                      <Link href={`/instruments/${q.instrumentId}`} className="text-[color:var(--c-0071e3)] hover:underline">
+                        {q.nomi}
+                      </Link>
+                      <p className="text-xs font-mono text-[color:var(--c-6e6e73)]">
+                        SN: {q.zavodRaqami} · {q.sex}
+                      </p>
+                    </td>
+                    <td className="px-5 py-3 text-[color:var(--c-1d1d1f)]">{q.etalonlar}</td>
+                    <td className="px-5 py-3 text-[color:var(--c-1d1d1f)]">{q.ogohlantirishSababi}</td>
+                    <td className="px-5 py-3 text-[color:var(--c-6e6e73)]">{q.changedBy ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

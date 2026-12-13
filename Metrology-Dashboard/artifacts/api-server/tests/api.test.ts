@@ -423,26 +423,48 @@ describe.skipIf(!BAZA_BOR)("API (haqiqiy baza)", () => {
       expect(bog).toEqual([expect.objectContaining({ historyId: tarix[0].id, etalonId: e2, yaroqliEdi: true })]);
     });
 
-    it("qiyoslash kuni muddati o'tgan etalon: tasdiqsiz 409 va hech narsa yozilmaydi, tasdiq bilan saqlanadi", async () => {
+    it("qiyoslash kuni muddati o'tgan etalon: tasdiqsiz 409, sababsiz 400, sabab bilan saqlanadi va belgilanadi", async () => {
       const oldin = await sanoq("calibration_history", sql`instrument_id = ${asbobId}`);
       const sana = addDays(bugun(), -33);
-      const yuborish = (tasdiq: boolean) =>
+      const yuborish = (tasdiq: boolean, ogohlantirishSababi?: string) =>
         api(`/api/instruments/${asbobId}/qiyoslash`, {
           cookie: adminCookie,
-          json: { sana, keyingiQiyoslov: addDays(sana, 365), etalonIds: [e1, e2], ogohlantirishniTasdiqlash: tasdiq },
+          json: { sana, keyingiQiyoslov: addDays(sana, 365), etalonIds: [e1, e2], ogohlantirishniTasdiqlash: tasdiq, ogohlantirishSababi },
         });
       const r = await yuborish(false);
       expect(r.status).toBe(409);
       expect(r.body.ogohlantirishlar.map((o: any) => o.etalonId)).toEqual([e1]);
       expect(await sanoq("calibration_history", sql`instrument_id = ${asbobId}`)).toBe(oldin);
 
-      const t = await yuborish(true);
+      // Tasdiq bor, lekin sabab yo'q yoki juda qisqa: saqlanmaydi.
+      expect((await yuborish(true)).status).toBe(400);
+      expect((await yuborish(true, "  ok  ")).status).toBe(400);
+      expect(await sanoq("calibration_history", sql`instrument_id = ${asbobId}`)).toBe(oldin);
+
+      const sabab = "Eski qog'oz jurnaldan kiritildi, 2025-yil";
+      const t = await yuborish(true, sabab);
       expect(t.status).toBe(201);
       expect(t.body.ogohlantirishlar).toHaveLength(1);
+      expect(t.body.ogohlantirishSababi).toBe(sabab);
       const bog = (await api(`/api/instruments/${asbobId}/etalonlar`, { cookie: adminCookie })).body as any[];
       const bu = bog.filter((b) => b.historyId === t.body.historyId);
       expect(bu.find((b) => b.etalonId === e1).yaroqliEdi).toBe(false);
       expect(bu.find((b) => b.etalonId === e2).yaroqliEdi).toBe(true);
+      expect(bu.every((b) => b.ogohlantirishSababi === sabab)).toBe(true);
+      // Oldingi oddiy qiyoslash belgilanmagan.
+      expect(bog.filter((b) => b.historyId !== t.body.historyId).every((b) => b.ogohlantirishSababi === null)).toBe(true);
+
+      const foyd = (await api(`/api/etalonlar/${e1}/foydalanish`, { cookie: adminCookie })).body;
+      expect(foyd.items.find((i: any) => i.historyId === t.body.historyId).ogohlantirishSababi).toBe(sabab);
+
+      // Tekshiruv ro'yxati: faqat sabab bilan saqlangan yozuv, hamma ko'ra oladi.
+      const audit = await api("/api/etalonlar/ogohlantirishli", { cookie: await kirish("kuzatuvchi", "kuzatuvchi-parol-1") });
+      expect(audit.status).toBe(200);
+      expect(audit.body).toEqual([
+        expect.objectContaining({ historyId: t.body.historyId, instrumentId: asbobId, qiyoslashSanasi: sana, ogohlantirishSababi: sabab }),
+      ]);
+      expect(audit.body[0].etalonlar).toContain("E-1");
+      expect(audit.body[0].etalonlar).toContain("E-2");
     });
 
     it("oxirgi qiyoslashdan oldingi sana, kelajak sana va hisobdan chiqarilgan etalon rad etiladi", async () => {

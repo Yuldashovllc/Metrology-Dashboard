@@ -5,6 +5,7 @@ import { AlertTriangle, Archive, ArrowLeft, Loader2, RotateCcw, Trash2 } from "l
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 import { addMonthsYmd, formatDateUz, HOLAT_NOMI } from "@/lib/utils";
+import { OgohlantirishSababi } from "@/components/asbob-qiyoslash";
 import {
   apiJson,
   ApiXato,
@@ -368,6 +369,7 @@ export default function EtalonDetailPage() {
                       <td className="py-2 pr-4">
                         <YaroqlilikBelgisi yaroqli={i.yaroqliEdi} />
                         {shubhali && i.yaroqliEdi && <span className="block text-xs text-[color:var(--c-c0392b)] mt-1">Qayta ko'rib chiqing</span>}
+                        {i.ogohlantirishSababi && <OgohlantirishSababi sabab={i.ogohlantirishSababi} />}
                       </td>
                       <td className="py-2 pr-4 text-[color:var(--c-6e6e73)]">{i.changedBy ?? "—"}</td>
                     </tr>

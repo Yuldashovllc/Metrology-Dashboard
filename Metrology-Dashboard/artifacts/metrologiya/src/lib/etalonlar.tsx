@@ -68,6 +68,7 @@ export interface EtalonFoydalanish {
     holat: string;
     qiyoslashSanasi: string;
     changedBy: string | null;
+    ogohlantirishSababi: string | null;
     yaroqliEdi: boolean;
   }[];
 }
@@ -77,8 +78,25 @@ export interface AsbobEtaloni {
   etalonId: number;
   nomi: string;
   zavodRaqami: string;
+  ogohlantirishSababi: string | null;
   yaroqliEdi: boolean;
 }
+
+/** Qiyoslash kuni yaroqli bo'lmagan etalon bilan, sabab yozilib saqlangan qiyoslash. */
+export interface OgohlantirishliQiyoslash {
+  historyId: number;
+  instrumentId: number;
+  nomi: string;
+  zavodRaqami: string;
+  sex: string;
+  qiyoslashSanasi: string;
+  ogohlantirishSababi: string;
+  changedBy: string | null;
+  etalonlar: string;
+}
+
+/** Yaroqsiz etalon bilan saqlash sababining eng kam uzunligi (server bilan bir xil). */
+export const MIN_SABAB = 10;
 
 export interface EtalonSummary {
   total: number;

@@ -12,6 +12,9 @@ export const calibrationHistoryTable = pgTable("calibration_history", {
   // Ishchi asbob qiyoslangan kun ("Qiyoslashni qayd etish" orqali). Oddiy sana
   // o'zgartirishlarida bo'sh. Qaysi etalonlar ishlatilgani: qiyoslash_etalonlari.
   qiyoslashSanasi: date("qiyoslash_sanasi"),
+  // Qiyoslash kuni yaroqli bo'lmagan etalon bilan saqlangan bo'lsa, foydalanuvchi
+  // yozgan sabab (majburiy). Bo'sh emasligi yozuvni "ogohlantirish bilan" belgilaydi.
+  ogohlantirishSababi: text("ogohlantirish_sababi"),
   // Kim o'zgartirgan (login). Eski yozuvlarda bo'sh.
   changedBy: text("changed_by"),
   changedAt: timestamp("changed_at", { withTimezone: true }).notNull().defaultNow(),

@@ -28,6 +28,8 @@ const router: IRouter = Router();
 const MAX_MATN = 200;
 const MAX_IZOH = 1000;
 const MAX_ETALON = 10;
+// Yaroqsiz etalon bilan saqlashda sabab: "ok" kabi bo'sh gaplar o'tmasin.
+const MIN_SABAB = 10;
 // Etalon takrorini tekshirish qulfi (asboblarnikidan boshqa raqam).
 const ETALON_QULF = 724302;
 
@@ -310,6 +312,32 @@ router.post("/etalonlar", async (req, res): Promise<void> => {
   res.status(201).json(formatEtalon(natija.row!, 0));
 });
 
+// Qiyoslash kuni yaroqli bo'lmagan etalon bilan, sabab yozilib saqlangan
+// qiyoslashlar ro'yxati (tekshiruv uchun). Eng yangisi birinchi.
+router.get("/etalonlar/ogohlantirishli", async (_req, res): Promise<void> => {
+  const h = calibrationHistoryTable;
+  const rows = await db
+    .select({
+      historyId: h.id,
+      instrumentId: instrumentsTable.id,
+      nomi: instrumentsTable.nomi,
+      zavodRaqami: instrumentsTable.zavodRaqami,
+      sex: instrumentsTable.sex,
+      qiyoslashSanasi: h.qiyoslashSanasi,
+      ogohlantirishSababi: h.ogohlantirishSababi,
+      changedBy: h.changedBy,
+      etalonlar: sql<string>`(select string_agg(${etalonlarTable.nomi} || ' (' || ${etalonlarTable.zavodRaqami} || ')', ', ' order by ${etalonlarTable.nomi})
+        from ${qiyoslashEtalonlariTable} join ${etalonlarTable} on ${etalonlarTable.id} = ${qiyoslashEtalonlariTable.etalonId}
+        where ${qiyoslashEtalonlariTable.historyId} = ${h.id})`,
+    })
+    .from(h)
+    .innerJoin(instrumentsTable, eq(instrumentsTable.id, h.instrumentId))
+    .where(sql`${h.ogohlantirishSababi} is not null`)
+    .orderBy(desc(h.qiyoslashSanasi), desc(h.id))
+    .limit(1000);
+  res.json(rows.map((r) => ({ ...r, etalonlar: r.etalonlar ?? "" })));
+});
+
 router.get("/etalonlar/:id", async (req, res): Promise<void> => {
   const id = idOl(req.params.id);
   if (!id) {
@@ -494,6 +522,7 @@ router.get("/etalonlar/:id/foydalanish", async (req, res): Promise<void> => {
       holat: instrumentsTable.holat,
       qiyoslashSanasi: h.qiyoslashSanasi,
       changedBy: h.changedBy,
+      ogohlantirishSababi: h.ogohlantirishSababi,
       yaroqliEdi: yaroqliEdiSql(id, QIYOSLASH_SANASI_USTUNI),
     })
     .from(qiyoslashEtalonlariTable)
@@ -555,7 +584,8 @@ router.post("/instruments/:id/qiyoslash", async (req, res): Promise<void> => {
   const guvohnomaX = matn(body.guvohnomaRaqami, "Guvohnoma raqami");
   const tashkilotX = matn(body.tashkilot, "Qiyoslagan tashkilot");
   const izohX = matn(body.izoh, "Izoh", MAX_IZOH);
-  for (const v of [guvohnomaX, tashkilotX, izohX]) {
+  const sababX = matn(body.ogohlantirishSababi, "Sabab", MAX_IZOH);
+  for (const v of [guvohnomaX, tashkilotX, izohX, sababX]) {
     if (xatomi(v)) {
       res.status(400).json(v);
       return;
@@ -564,6 +594,7 @@ router.post("/instruments/:id/qiyoslash", async (req, res): Promise<void> => {
   const guvohnoma = guvohnomaX as string | null | undefined;
   const tashkilot = tashkilotX as string | null | undefined;
   const izoh = izohX as string | null | undefined;
+  const sabab = (sababX as string | null | undefined) ?? null;
   const xomIdlar = body.etalonIds ?? [];
   if (!Array.isArray(xomIdlar)) {
     res.status(400).json(xato("etalonIds ro'yxat bo'lishi kerak."));
@@ -621,6 +652,14 @@ router.post("/instruments/:id/qiyoslash", async (req, res): Promise<void> => {
         },
       };
     }
+    // Tasdiqlangan bo'lsa ham sabab majburiy: u yozuv bilan saqlanadi va
+    // tekshiruvda (audit) ko'rsatiladi (ISO/IEC 17025:2017, 7.5 va 7.10).
+    if (ogohlantirishlar.length > 0 && (!sabab || sabab.length < MIN_SABAB)) {
+      return {
+        status: 400,
+        body: xato(`Yaroqsiz etalon bilan saqlash sababini yozing (kamida ${MIN_SABAB} belgi).`),
+      };
+    }
 
     const izohQismlari = [`Qiyoslandi: ${sana}`];
     if (guvohnoma) izohQismlari.push(`Guvohnoma: ${guvohnoma}`);
@@ -632,6 +671,7 @@ router.post("/instruments/:id/qiyoslash", async (req, res): Promise<void> => {
         eskiSana: asbob.keyingiQiyoslov,
         yangiSana: keyingi,
         qiyoslashSanasi: sana,
+        ogohlantirishSababi: ogohlantirishlar.length > 0 ? sabab : null,
         izoh: izohQismlari.join(". "),
         changedBy,
       })
@@ -653,6 +693,7 @@ router.post("/instruments/:id/qiyoslash", async (req, res): Promise<void> => {
         status: holat.status,
         historyId: tarix.id,
         ogohlantirishlar,
+        ogohlantirishSababi: tarix.ogohlantirishSababi,
       },
     };
   });
@@ -673,6 +714,7 @@ router.get("/instruments/:id/etalonlar", async (req, res): Promise<void> => {
       etalonId: etalonlarTable.id,
       nomi: etalonlarTable.nomi,
       zavodRaqami: etalonlarTable.zavodRaqami,
+      ogohlantirishSababi: h.ogohlantirishSababi,
       yaroqliEdi: yaroqliEdiSql(ETALON_ID_USTUNI, QIYOSLASH_SANASI_USTUNI),
     })
     .from(qiyoslashEtalonlariTable)
