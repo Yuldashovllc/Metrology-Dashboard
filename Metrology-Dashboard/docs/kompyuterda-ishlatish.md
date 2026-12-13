@@ -6,6 +6,8 @@ Tizim ikki qismdan iborat va ikkalasi ham Docker konteynerida (container) ishlay
 - **app**: sayt sahifalari va API server, bitta konteynerda;
 - **db**: PostgreSQL 17 baza. Ma'lumotlar `metrologiya_db-data` nomli Docker hajmida (volume) saqlanadi va kompyuter o'chib-yonsa ham yo'qolmaydi.
 
+> Saytni Docker'siz (Node.js, pnpm va kompyuterdagi PostgreSQL bilan) ishlatayotgan bo'lsangiz, yangilash uchun pastdagi [Docker'siz ishlatganda yangilash](#dockersiz-ishlatganda-yangilash-saytni-yangilashbat) bo'limiga qarang.
+
 ## Boshlashdan oldin bilish kerak bo'lgan cheklovlar
 
 1. **Docker Desktop litsenziyasi.** Docker Desktop shaxsiy foydalanish va kichik tashkilotlar uchun bepul: 250 kishidan kam xodim **va** yillik daromad 10 mln AQSh dollaridan kam bo'lsa (Docker Subscription Service Agreement, 2021-yil 31-avgustdan amalda). Korxonangiz bundan katta bo'lsa, ish kompyuterida Docker Desktop'ni bepul ishlatish shartnomani buzadi. Bepul muqobillari: WSL2 ichidagi Docker Engine (Apache 2.0 litsenziyasi), Rancher Desktop yoki Podman Desktop. Bu fayldagi `docker compose` buyruqlari ularda ham ishlaydi.
@@ -155,6 +157,25 @@ docker compose start app
 ```
 
 Bu bazadagi hozirgi ma'lumotlarni zaxiradagi holat bilan almashtiradi.
+
+## Docker'siz ishlatganda yangilash (saytni-yangilash.bat)
+
+Loyiha papkasida (`pnpm-workspace.yaml` turgan joyda) `saytni-yangilash.bat` fayli bor. U GitHub'dagi yangi kodni olib, saytni ishga tayyorlab qo'yadi. Har safar kod o'zgarganda faqat shu faylni ikki marta bosing.
+
+Fayl quyidagilarni ketma-ket bajaradi va birinchi xatoda o'zbekcha xabar bilan to'xtaydi:
+
+1. Sayt ishlab turganini tekshiradi (8080 va 5173-portlar). Ishlab tursa, "Server" va "Sahifalar" oynalarini yopishni so'raydi, chunki ochiq sayt paketlar faylini band qilib turadi va `pnpm install` yiqiladi.
+2. `main` tarmog'ida ekanligingizni va git'ga kiritilmagan o'zgarish yo'qligini tekshiradi. O'zgarish bo'lsa, hech narsani buzmasdan to'xtaydi va o'zgargan fayllarni ko'rsatadi.
+3. `git pull --ff-only` bilan yangi kodni oladi va qaysi o'zgarishlar kelganini ko'rsatadi.
+4. `pnpm install --frozen-lockfile` bilan paketlarni o'rnatadi.
+5. Serverni yig'adi (`api-server` build).
+6. Baza jadvallarini yangilaydi (`db push`). Bazaga ulanish manzili Windows'dagi foydalanuvchi o'zgaruvchisi `DATABASE_URL` dan olinadi. Fayl uni ekranga chiqarmaydi va so'ramaydi.
+
+Oxirida "TAYYOR" yozuvi chiqadi. Shundan keyin saytni odatdagidek `saytni-ishga-tushirish.bat` bilan ishga tushiring.
+
+**Birinchi marta:** bu fayl kompyuteringizda paydo bo'lishi uchun loyiha papkasida bir marta qo'lda `git pull` qiling. Keyingi safarlardan boshlab faqat `saytni-yangilash.bat` yetarli.
+
+**Ish stoliga yorliq (shortcut):** faylni o'ng tugma bilan bosing, "Отправить" → "Рабочий стол (создать ярлык)" ni tanlang (inglizcha Windows'da "Send to" → "Desktop (create shortcut)"). Faylni o'zini ish stoliga ko'chirmang: u loyiha papkasida turishi kerak.
 
 ## Muammolar
 
