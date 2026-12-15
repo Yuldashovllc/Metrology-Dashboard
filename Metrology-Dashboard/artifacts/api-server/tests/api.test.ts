@@ -131,6 +131,18 @@ describe.skipIf(!BAZA_BOR)("API (haqiqiy baza)", () => {
       const r = await api("/api/instruments");
       expect(r.status).toBe(401);
     });
+    it("kirish sahifasi uchun ochiq ko'rsatkichlar faqat sonlardan iborat", async () => {
+      const yarat = await api("/api/instruments", { cookie: adminCookie, json: asbob("Ochiq sanoq", "OCH-1") });
+      expect(yarat.status).toBe(201);
+      const r = await api("/api/ochiq/korsatkichlar");
+      expect(r.status).toBe(200);
+      expect(Object.keys(r.body).sort()).toEqual(
+        ["asboblar", "etalonlar", "hujjatlar", "maqolalar", "sexlar", "yaqinKunlar", "yaqinQiyoslov"].sort(),
+      );
+      for (const v of Object.values(r.body)) expect(Number.isInteger(v)).toBe(true);
+      expect(r.body.asboblar).toBeGreaterThanOrEqual(1);
+      expect(r.body.sexlar).toBe(SEXLAR.length);
+    });
     it("noto'g'ri parol 401", async () => {
       const r = await api("/api/auth/login", { json: { username: "testadmin", password: "noto'g'ri-parol" } });
       expect(r.status).toBe(401);

@@ -20,7 +20,7 @@ import Workshops from "@/pages/workshops";
 import WorkshopDetail from "@/pages/workshop-detail";
 import QrScan from "@/pages/qr-scan";
 import Statistics from "@/pages/statistics";
-import LoginPage from "@/pages/login";
+import KirishSahifasi from "@/pages/kirish-sahifa";
 import UsersPage from "@/pages/users";
 import RequestsPage from "@/pages/requests";
 import AboutPage from "@/pages/about";
@@ -83,13 +83,14 @@ function Router() {
   );
 }
 
-// Kirmagan foydalanuvchiga faqat kirish sahifasi ko'rsatiladi.
+// Kirmagan foydalanuvchiga bo'lim haqidagi bosh sahifa (landing) va kirish shakli ko'rsatiladi.
+// Kirgandan keyin foydalanuvchi o'zi ochgan manzilda qoladi (masalan /instruments/5).
 function AuthGate() {
   const { user, loading } = useAuth();
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center text-sm text-[color:var(--c-6e6e73)]">Yuklanmoqda...</div>;
   }
-  if (!user) return <LoginPage />;
+  if (!user) return <KirishSahifasi />;
   return <Router />;
 }
 
