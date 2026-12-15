@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
+import ochiqRouter from "./ochiq";
 import bilimRouter from "./bilim";
 import authRouter from "./auth";
 import requestsRouter from "./requests";
@@ -15,6 +16,8 @@ const router: IRouter = Router();
 
 // Ochiq: holat tekshiruvi.
 router.use(healthRouter);
+// Ochiq: kirish sahifasidagi umumiy sonlar (faqat sanoqlar, tafsilotsiz).
+router.use(ochiqRouter);
 
 // Sessiyadan foydalanuvchini aniqlash (har bir so'rov uchun).
 router.use(attachUser);
