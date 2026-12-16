@@ -5,6 +5,7 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend,
 } from "recharts";
+import { DIAGRAMMA_RANGLARI, DIAGRAMMA_TOOLTIP, useCssRanglar } from "@/lib/theme";
 
 const STATUS_COLORS = {
   active: "#16A34A",
@@ -16,6 +17,7 @@ const STATUS_COLORS = {
 const MONTH_NAMES = ["Yan", "Fev", "Mar", "Apr", "May", "Iyn", "Iyl", "Avg", "Sen", "Okt", "Noy", "Dek"];
 
 export default function Statistics() {
+  const rang = useCssRanglar(DIAGRAMMA_RANGLARI);
   // Hisob-kitob serverda: sahifa butun asboblar ro'yxatini yuklamaydi.
   const { data: stats, isLoading: instrLoading } = useGetInstrumentStatistics();
   const { data: workshops, isLoading: wsLoading } = useListWorkshops();
@@ -108,11 +110,11 @@ export default function Statistics() {
               ) : (
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={workshopBar} barGap={2} barSize={14}>
-                    <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#6E6E73" }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 10, fill: "#6E6E73" }} axisLine={false} tickLine={false} allowDecimals={false} />
+                    <XAxis dataKey="name" tick={{ fontSize: 10, fill: rang.matn }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 10, fill: rang.matn }} axisLine={false} tickLine={false} allowDecimals={false} />
                     <Tooltip
-                      contentStyle={{ borderRadius: 8, border: "1px solid #E5E5EA", fontSize: 12 }}
-                      cursor={{ fill: "#F5F5F7" }}
+                      contentStyle={DIAGRAMMA_TOOLTIP}
+                      cursor={{ fill: rang.fon }}
                     />
                     <Bar dataKey="Soz" fill={STATUS_COLORS.active} radius={[3, 3, 0, 0]} />
                     <Bar dataKey="Yaqin" fill={STATUS_COLORS.due_soon} radius={[3, 3, 0, 0]} />
@@ -160,7 +162,7 @@ export default function Statistics() {
                       ))}
                     </Pie>
                     <Tooltip
-                      contentStyle={{ borderRadius: 8, border: "1px solid #E5E5EA", fontSize: 12 }}
+                      contentStyle={DIAGRAMMA_TOOLTIP}
                     />
                     <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
                   </PieChart>
@@ -177,14 +179,14 @@ export default function Statistics() {
             </div>
             <ResponsiveContainer width="100%" height={160}>
               <BarChart data={creationTrend} barSize={22}>
-                <XAxis dataKey="month" tick={{ fontSize: 10, fill: "#6E6E73" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: "#6E6E73" }} axisLine={false} tickLine={false} allowDecimals={false} />
+                <XAxis dataKey="month" tick={{ fontSize: 10, fill: rang.matn }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 10, fill: rang.matn }} axisLine={false} tickLine={false} allowDecimals={false} />
                 <Tooltip
-                  contentStyle={{ borderRadius: 8, border: "1px solid #E5E5EA", fontSize: 12 }}
-                  cursor={{ fill: "#F5F5F7" }}
+                  contentStyle={DIAGRAMMA_TOOLTIP}
+                  cursor={{ fill: rang.fon }}
                   formatter={(v: any) => [v, "Asbob"]}
                 />
-                <Bar dataKey="count" fill="#0071E3" radius={[4, 4, 0, 0]} name="Asbob" />
+                <Bar dataKey="count" fill={rang.asosiy} radius={[4, 4, 0, 0]} name="Asbob" />
               </BarChart>
             </ResponsiveContainer>
           </div>

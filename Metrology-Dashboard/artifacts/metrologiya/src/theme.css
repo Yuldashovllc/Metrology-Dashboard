@@ -5,6 +5,9 @@
  */
 
 :root { /* Klassik, yorug' */
+  --nav-from: var(--c-0f172a);
+  --nav-to: var(--c-1e3a5f);
+  --diagramma-och: #93c5fd;
   --c-6e6e73: #6e6e73;
   --c-1d1d1f: #1d1d1f;
   --c-f5f5f7: #f5f5f7;
@@ -296,6 +299,127 @@
   --input: 212 27% 23%;
 }
 
+/* O'lchov uslubi: kirish sahifasi (kirish-sahifa.tsx) bilan bir xil qorong'i ko'rinish.
+ * Fon #060b16, matn slate, asosiy rang osmon ko'k (sky-400 #38bdf8). Doim qorong'i:
+ * lib/theme.tsx bu uslubda ".dark" sinfini har doim qo'yadi. */
+:root[data-theme="olchov"],
+:root[data-theme="olchov"].dark {
+  --c-1d1d1f: #e2e8f0;
+  --c-6e6e73: #94a3b8;
+  --c-6b7280: #94a3b8;
+  --c-94a3b8: #8796ad;
+  --c-f0f4ff: #060b16;
+  --surface: #0b1322;
+  --c-f5f5f7: #111c2e;
+  --c-f3f4f6: #111c2e;
+  --c-f8faff: #111c2e;
+  --c-f0f7ff: #111c2e;
+  --c-e5e5ea: #1e2c44;
+  --c-eef2ff: #151f3a;
+  --c-e0e7ff: #151f3a;
+  --c-3730a3: #a5b4fc;
+  --c-0071e3: #38bdf8;
+  --c-0077ed: #7dd3fc;
+  --c-2563eb: #22d3ee;
+  --c-1d4ed8: #7dd3fc;
+  --c-1e40af: #7dd3fc;
+  --c-60a5fa: #38bdf8;
+  --c-dbeafe: #0c2a3d;
+  --c-eff6ff: #0c2a3d;
+  --c-bfdbfe: #1b4a63;
+  --c-0f172a: #1e293b;
+  --c-1e293b: #334155;
+  --c-1e3a5f: #0b1324;
+  --nav-from: #070d1a;
+  --nav-to: #060b16;
+  --diagramma-och: #1f5f80;
+  /* Holat ranglari: yashil, sariq, qizil (qorong'i fonda o'qiladigan och tuslar) */
+  --c-15803d: #4ade80; --c-1a7f37: #4ade80; --c-16a34a: #22c55e; --c-4ade80: #4ade80;
+  --c-dcfce7: #0f2a1d; --c-d1fadf: #0f2a1d; --c-d1fae5: #0f2a1d; --c-ecfdf5: #0f2a1d; --c-f0fdf4: #0f2a1d; --c-a7f3d0: #1d4d31;
+  --c-b45309: #fbbf24; --c-d97706: #f59e0b;
+  --c-fef3c7: #2e2410; --c-fffbeb: #2e2410; --c-fde68a: #5c4512;
+  --c-c0392b: #f87171; --c-dc2626: #f87171; --c-f87171: #f87171; --c-b91c1c: #fca5a5; --c-991b1b: #fca5a5;
+  --c-fee2e2: #3a1720; --c-fff1f2: #3a1720; --c-fecaca: #5c2630;
+
+  --background: 222 57% 6%;
+  --foreground: 214 32% 91%;
+  --card: 220 51% 9%;
+  --card-foreground: 214 32% 91%;
+  --card-border: 217 39% 19%;
+  --popover: 220 51% 9%;
+  --popover-foreground: 214 32% 91%;
+  --popover-border: 217 39% 19%;
+  --primary: 198 93% 60%;
+  --primary-foreground: 207 77% 7%;
+  --secondary: 217 46% 12%;
+  --secondary-foreground: 214 32% 91%;
+  --muted: 217 46% 12%;
+  --muted-foreground: 215 20% 65%;
+  --accent: 217 46% 12%;
+  --accent-foreground: 214 32% 91%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 217 39% 19%;
+  --input: 217 39% 19%;
+  --ring: 198 93% 60%;
+  --sidebar: 222 57% 6%;
+  --sidebar-foreground: 214 32% 91%;
+  --sidebar-border: 217 39% 19%;
+  --sidebar-primary: 198 93% 60%;
+  --sidebar-primary-foreground: 207 77% 7%;
+  --sidebar-accent: 217 46% 12%;
+  --sidebar-accent-foreground: 214 32% 91%;
+  --sidebar-ring: 198 93% 60%;
+  --app-font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+
+/* Och ko'k yoki och qizil fondagi tugmalarda oq matn o'qilmaydi:
+ * kirish sahifasidagidek to'q matn qo'yamiz (kontrast 4.5:1 dan yuqori). */
+:root[data-theme="olchov"] [class*="bg-[color:var(--c-0071e3)]"].text-white,
+:root[data-theme="olchov"] [class*="from-[color:var(--c-0071e3)]"].text-white,
+:root[data-theme="olchov"] [class*="bg-[color:var(--c-c0392b)]"].text-white {
+  color: #04121f;
+}
+:root[data-theme="olchov"] [class*="from-[color:var(--c-0071e3)]"] {
+  box-shadow: 0 0 28px -10px rgba(56, 189, 248, 0.7);
+}
+
+/* Kartochkalar: kirish sahifasidagi kabi yuqoridan biroz yorug'roq. */
+:root[data-theme="olchov"] .bg-\[color\:var\(--surface\)\] {
+  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0));
+}
+
+/* Jadval qatorlari orasidagi chiziqlar uzun ro'yxatlarda ko'rinib tursin. */
+:root[data-theme="olchov"] .divide-\[color\:var\(--c-f5f5f7\)\] > :not(:last-child),
+:root[data-theme="olchov"] .border-\[color\:var\(--c-f5f5f7\)\] {
+  border-color: #18243a;
+}
+
+/* Ichki panel foni: millimetrovka to'ri va yuqoridan tushuvchi ko'k nur (canvas emas, oddiy CSS). */
+:root[data-theme="olchov"] .ilova-fon {
+  background-color: #060b16;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56, 189, 248, 0.10), transparent 60%),
+    linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px, 24px 24px;
+}
+:root[data-theme="olchov"] .ilova-yon-panel {
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+:root[data-theme="olchov"] .nav-faol {
+  background: rgba(56, 189, 248, 0.10);
+  box-shadow: inset 2px 0 0 #38bdf8;
+  color: #fff;
+}
+:root[data-theme="olchov"] .nav-faol svg {
+  color: #38bdf8;
+}
+:root[data-theme="olchov"] ::selection {
+  background: rgba(56, 189, 248, 0.3);
+}
+
 :root.dark { color-scheme: dark; }
 :root[data-theme="sanoat"] {
   --app-font-sans: "Libre Franklin", system-ui, sans-serif;
@@ -331,7 +455,9 @@
   :root[data-theme="sanoat"],
   :root[data-theme="sanoat"].dark,
   :root[data-theme="korxona"],
-  :root[data-theme="korxona"].dark {
+  :root[data-theme="korxona"].dark,
+  :root[data-theme="olchov"],
+  :root[data-theme="olchov"].dark {
     --c-6e6e73: #6e6e73;
     --c-1d1d1f: #1d1d1f;
     --c-f5f5f7: #f5f5f7;
@@ -382,5 +508,11 @@
     --c-6b7280: #6b7280;
     --surface: #ffffff;
     color-scheme: light;
+  }
+}
+
+@media print {
+  :root[data-theme="olchov"] .ilova-fon {
+    background: none !important;
   }
 }

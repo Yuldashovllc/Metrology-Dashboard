@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { Calculator } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Library } from "lucide-react";
-import { THEMES, useTheme, type ThemeName } from "@/lib/theme";
+import { THEMES, doimQorongi, useTheme, type ThemeName } from "@/lib/theme";
 import { apiJson, type EtalonSummary } from "@/lib/etalonlar";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -16,6 +16,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const overdueCount = summary?.overdue ?? 0;
   const { user, isAdmin, logout } = useAuth();
   const { theme, setTheme, isDark, toggleDark } = useTheme();
+  // "O'lchov" uslubi doim qorong'i, unda yorug'/qorong'i tugmasi kerak emas.
+  const rejimTugmasi = !doimQorongi(theme);
   // Admin uchun: ko'rib chiqilmagan (yangi) so'rovlar soni
   const { data: reqCount } = useQuery({
     queryKey: ["requests-count"],
@@ -59,8 +61,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <div className="flex min-h-screen w-full bg-[color:var(--c-f0f4ff)] flex-col md:flex-row font-sans">
-      <aside className="w-full md:w-64 bg-gradient-to-b from-[color:var(--c-0f172a)] to-[color:var(--c-1e3a5f)] flex-shrink-0 flex flex-col hidden md:flex">
+    <div className="ilova-fon flex min-h-screen w-full bg-[color:var(--c-f0f4ff)] flex-col md:flex-row font-sans">
+      <aside className="ilova-yon-panel w-full md:w-64 bg-gradient-to-b from-[var(--nav-from)] to-[var(--nav-to)] flex-shrink-0 flex flex-col hidden md:flex md:sticky md:top-0 md:h-screen">
         {theme === "korxona" ? (
           <div className="p-4">
             <div className="rounded-lg bg-white px-3 py-2">
@@ -70,9 +72,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         ) : (
           <div className="p-5 h-16 flex items-center">
-            <div className="flex items-center gap-2 font-semibold text-sm text-white">
-              <Activity className="w-5 h-5 text-[color:var(--c-60a5fa)]" />
-              <span className="truncate">Metrologiya</span>
+            <div className="flex items-center gap-2 font-semibold text-sm text-white min-w-0">
+              <Activity className="w-5 h-5 shrink-0 text-[color:var(--c-60a5fa)]" />
+              <span className="truncate">Metrologiya bo'limi</span>
             </div>
           </div>
         )}
@@ -85,7 +87,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               className={cn(
                 "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors",
                 location === href
-                  ? "bg-white/10 text-white"
+                  ? "nav-faol bg-white/10 text-white"
                   : "text-[color:var(--c-94a3b8)] hover:bg-white/5 hover:text-white"
               )}
             >
@@ -104,7 +106,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             className={cn(
               "flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors",
               location === "/notifications"
-                ? "bg-white/10 text-white"
+                ? "nav-faol bg-white/10 text-white"
                 : "text-[color:var(--c-94a3b8)] hover:bg-white/5 hover:text-white"
             )}
           >
@@ -132,15 +134,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <option key={t.value} value={t.value}>Uslub: {t.label}</option>
               ))}
             </select>
-            <button
-              type="button"
-              onClick={toggleDark}
-              aria-label={isDark ? "Yorug' rejim" : "Qorong'i rejim"}
-              title={isDark ? "Yorug' rejim" : "Qorong'i rejim"}
-              className="p-1.5 rounded-md text-[color:var(--c-94a3b8)] hover:bg-white/10 hover:text-white"
-            >
-              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </button>
+            {rejimTugmasi && (
+              <button
+                type="button"
+                onClick={toggleDark}
+                aria-label={isDark ? "Yorug' rejim" : "Qorong'i rejim"}
+                title={isDark ? "Yorug' rejim" : "Qorong'i rejim"}
+                className="p-1.5 rounded-md text-[color:var(--c-94a3b8)] hover:bg-white/10 hover:text-white"
+              >
+                {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
+            )}
           </div>
           <div className="px-3 pb-2 text-xs text-[color:var(--c-94a3b8)] truncate">
             {user?.fullName || user?.username}
@@ -158,20 +162,22 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </aside>
 
       <main className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 border-b border-[color:var(--c-e5e5ea)] bg-[color:var(--surface)] flex items-center justify-between px-5 md:hidden">
+        <header className="sticky top-0 z-20 h-16 border-b border-[color:var(--c-e5e5ea)] bg-[color:var(--surface)]/90 backdrop-blur-md flex items-center justify-between px-5 md:hidden">
           <div className="flex items-center gap-2 font-semibold text-sm text-[color:var(--c-1d1d1f)]">
             <Activity className="w-5 h-5 text-[color:var(--c-0071e3)]" />
             <span>Metrologiya</span>
           </div>
           <div className="flex gap-1">
-            <button
-              type="button"
-              onClick={toggleDark}
-              aria-label={isDark ? "Yorug' rejim" : "Qorong'i rejim"}
-              className="p-2 text-[color:var(--c-6e6e73)] hover:text-[color:var(--c-1d1d1f)]"
-            >
-              {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-            </button>
+            {rejimTugmasi && (
+              <button
+                type="button"
+                onClick={toggleDark}
+                aria-label={isDark ? "Yorug' rejim" : "Qorong'i rejim"}
+                className="p-2 text-[color:var(--c-6e6e73)] hover:text-[color:var(--c-1d1d1f)]"
+              >
+                {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+              </button>
+            )}
             <Link href="/" className="p-2 text-[color:var(--c-6e6e73)] hover:text-[color:var(--c-1d1d1f)]">
               <Activity className="w-5 h-5" />
             </Link>
