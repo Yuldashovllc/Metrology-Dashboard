@@ -1,18 +1,17 @@
 import { Router, type IRouter } from "express";
 import multer from "multer";
-import ExcelJS from "exceljs";
 import {
   db,
   instrumentsTable,
   normalizeSex,
-  SEXLAR,
   HOLAT_ISHLATILMOQDA,
   HOLAT_TAMIRDA,
   HOLAT_KONSERVATSIYADA,
 } from "@workspace/db";
 import { addMonths, todayInTz } from "../lib/status";
 import { logger } from "../lib/logger";
-import { addSheet, readFirstSheet, workbookBuffer } from "../lib/excel";
+import { readFirstSheet, workbookBuffer } from "../lib/excel";
+import { importShabloni } from "../lib/import-shablon";
 import { takrorKaliti, takrorQulfi } from "../lib/takror";
 
 const router: IRouter = Router();
@@ -100,46 +99,9 @@ export function parseDate(val: unknown): string | null {
 }
 
 router.get("/instruments/import/template", async (_req, res): Promise<void> => {
-  const wb = new ExcelJS.Workbook();
-  addSheet(
-    wb,
-    {
-      name: "Shablon",
-      headers: [
-        "Asbob Nomi", "Zavod Raqami", "Sex / Bo'lim", "Keyingi Qiyoslov (YYYY-MM-DD)", "Izoh",
-        "Turi", "Diapazon", "Aniqlik Sinfi", "Oxirgi Qiyoslov (YYYY-MM-DD)", "MPI (oy)", "Guvohnoma Raqami", "Tashkilot", "Asbob Holati",
-      ],
-      rows: [
-        ["Manometr", "M-102", SEXLAR[0], "2027-06-01", "", "Manometr", "0–1,6 MPa", "1,5", "2026-06-01", 12, "", "", "Ishlatilmoqda"],
-        ["Termometr", "T-505", SEXLAR[4], "", "Keyingi sana bo'sh: oxirgi qiyoslov + MPI dan hisoblanadi", "Termometr", "0–100 °C", "±0,5 °C", "2026-03-15", 24, "", "", "Konservatsiyada"],
-      ],
-      widths: [28, 18, 42, 28, 30, 16, 16, 14, 28, 10, 20, 26, 18],
-    },
-    "0F172A",
-  );
-  addSheet(wb, { name: "Sexlar", headers: ["Ruxsat etilgan sex nomlari"], rows: SEXLAR.map((n) => [n]), widths: [46] }, "0F172A");
-  addSheet(
-    wb,
-    {
-      name: "Ko'rsatma",
-      headers: ["Ustun", "Majburiymi", "Izoh"],
-      rows: [
-        ["Asbob Nomi", "Ha", ""],
-        ["Zavod Raqami", "Ha", "Nom + zavod raqami tizimda bo'lsa, qator o'tkazib yuboriladi"],
-        ["Sex / Bo'lim", "Ha", "\"Sexlar\" varag'idagi nomlardan biri"],
-        ["Keyingi Qiyoslov", "Ha*", "*Bo'sh bo'lsa, Oxirgi Qiyoslov + MPI dan hisoblanadi"],
-        ["Oxirgi Qiyoslov", "Yo'q", "Bugundan keyin bo'lmasin"],
-        ["MPI (oy)", "Yo'q", "Qiyoslashlararo interval, 1–240 oy"],
-        ["Asbob Holati", "Yo'q", "Ishlatilmoqda (bo'sh bo'lsa ham), Ta'mirda yoki Konservatsiyada"],
-        ["Turi, Diapazon, Aniqlik Sinfi, Guvohnoma Raqami, Tashkilot, Izoh", "Yo'q", "Erkin matn"],
-      ],
-      widths: [40, 12, 70],
-    },
-    "0F172A",
-  );
-  const buf = await workbookBuffer(wb);
+  const buf = await workbookBuffer(importShabloni());
   res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-  res.setHeader("Content-Disposition", 'attachment; filename="metrologiya-shablon.xlsx"');
+  res.setHeader("Content-Disposition", 'attachment; filename="asboblar-import-shabloni.xlsx"');
   res.send(buf);
 });
 
