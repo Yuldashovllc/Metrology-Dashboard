@@ -19,10 +19,12 @@
     <script>
       // Tanlangan uslub va rejim sahifa chizilishidan oldin qo'llanadi (oq "miltillash" bo'lmasin)
       try {
+        // "O'lchov" (qorong'i) uslubi standart; u doim qorong'i rejimda (lib/theme.tsx bilan bir xil qoida).
         var t = localStorage.getItem("metro-theme");
-        if (t === "sanoat" || t === "korxona") document.documentElement.dataset.theme = t;
+        if (!localStorage.getItem("metro-olchov-qollandi") || (t !== "klassik" && t !== "sanoat" && t !== "korxona")) t = "olchov";
+        if (t !== "klassik") document.documentElement.dataset.theme = t;
         var m = localStorage.getItem("metro-mode");
-        if (m === "dark" || (m !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches))
+        if (t === "olchov" || m === "dark" || (m !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches))
           document.documentElement.classList.add("dark");
       } catch (e) {}
     </script>

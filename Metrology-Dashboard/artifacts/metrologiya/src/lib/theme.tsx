@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
 // Uslub (тема) va rejim tanlovi brauzerda saqlanadi, serverga yuborilmaydi.
-export type ThemeName = "klassik" | "sanoat" | "korxona";
+export type ThemeName = "olchov" | "klassik" | "sanoat" | "korxona";
 export type Mode = "light" | "dark" | "system";
 
 export const THEMES: { value: ThemeName; label: string }[] = [
+  { value: "olchov", label: "O'lchov (qorong'i)" },
   { value: "klassik", label: "Klassik" },
   { value: "sanoat", label: "Sanoat" },
   { value: "korxona", label: "Korxona" },
@@ -12,10 +13,24 @@ export const THEMES: { value: ThemeName; label: string }[] = [
 
 const THEME_KEY = "metro-theme";
 const MODE_KEY = "metro-mode";
+// "O'lchov" uslubi kirish sahifasi bilan bir xil qorong'i ko'rinish. U chiqqanda har bir
+// brauzerda bir marta shu uslubga o'tkaziladi; keyin foydalanuvchi "Uslub" menyusidan
+// boshqasini tanlasa, tanlovi saqlanib qoladi.
+const OLCHOV_KEY = "metro-olchov-qollandi";
+
+// Qorong'i rejim o'chirib-yoqilmaydigan uslublar (doim qorong'i).
+export function doimQorongi(theme: ThemeName): boolean {
+  return theme === "olchov";
+}
 
 function readTheme(): ThemeName {
+  if (!localStorage.getItem(OLCHOV_KEY)) {
+    localStorage.setItem(OLCHOV_KEY, "1");
+    localStorage.setItem(THEME_KEY, "olchov");
+    return "olchov";
+  }
   const v = localStorage.getItem(THEME_KEY);
-  return THEMES.some((t) => t.value === v) ? (v as ThemeName) : "klassik";
+  return THEMES.some((t) => t.value === v) ? (v as ThemeName) : "olchov";
 }
 
 function readMode(): Mode {
@@ -31,7 +46,10 @@ function apply(theme: ThemeName, mode: Mode) {
   const root = document.documentElement;
   if (theme === "klassik") delete root.dataset.theme;
   else root.dataset.theme = theme;
-  root.classList.toggle("dark", mode === "dark" || (mode === "system" && systemDark()));
+  root.classList.toggle(
+    "dark",
+    doimQorongi(theme) || mode === "dark" || (mode === "system" && systemDark()),
+  );
 }
 
 interface ThemeState {
@@ -60,7 +78,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     apply(theme, mode);
   }, [theme, mode, sysDark]);
 
-  const isDark = mode === "dark" || (mode === "system" && sysDark);
+  const isDark = doimQorongi(theme) || mode === "dark" || (mode === "system" && sysDark);
 
   const setTheme = (t: ThemeName) => {
     localStorage.setItem(THEME_KEY, t);
@@ -76,6 +94,44 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   return (
     <ThemeContext.Provider value={{ theme, mode, isDark, setTheme, toggleDark }}>{children}</ThemeContext.Provider>
   );
+}
+
+// Recharts kabi SVG chizmalar uchun: CSS o'zgaruvchining hozirgi qiymati (hex).
+// SVG atributlariga var(...) yozib bo'lmaydi, shuning uchun qiymat uslub o'zgarganda qayta o'qiladi.
+export function useCssRanglar<K extends string>(nomlar: Record<K, string>): Record<K, string> {
+  const { theme, isDark } = useTheme();
+  const [qiymat, setQiymat] = useState<Record<K, string>>(() => oqi(nomlar));
+  useEffect(() => {
+    setQiymat(oqi(nomlar));
+    // nomlar odatda o'zgarmas obyekt; faqat uslub almashganda qayta o'qiymiz.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [theme, isDark]);
+  return qiymat;
+}
+
+// Diagrammalar (Recharts) uchun umumiy ranglar va maslahat oynasi (tooltip) uslubi.
+export const DIAGRAMMA_RANGLARI = {
+  matn: "--c-6e6e73",
+  fon: "--c-f5f5f7",
+  asosiy: "--c-0071e3",
+  och: "--diagramma-och",
+} as const;
+
+export const DIAGRAMMA_TOOLTIP: React.CSSProperties = {
+  borderRadius: 8,
+  border: "1px solid var(--c-e5e5ea)",
+  background: "var(--surface)",
+  color: "var(--c-1d1d1f)",
+  fontSize: 12,
+};
+
+function oqi<K extends string>(nomlar: Record<K, string>): Record<K, string> {
+  const css = getComputedStyle(document.documentElement);
+  const natija = {} as Record<K, string>;
+  for (const k of Object.keys(nomlar) as K[]) {
+    natija[k] = css.getPropertyValue(nomlar[k]).trim() || "#888888";
+  }
+  return natija;
 }
 
 export function useTheme(): ThemeState {

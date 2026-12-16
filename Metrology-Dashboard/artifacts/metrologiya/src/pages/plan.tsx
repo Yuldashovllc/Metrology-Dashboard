@@ -7,6 +7,7 @@ import { Loader2, Download, CalendarRange } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import { formatDateUz } from "@/lib/utils";
 import { ESKI_NOM, useSexlar } from "@/lib/sexlar";
+import { DIAGRAMMA_RANGLARI, DIAGRAMMA_TOOLTIP, useCssRanglar } from "@/lib/theme";
 
 const MONTHS = [
   "Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun",
@@ -47,6 +48,7 @@ function downloadCsv(filename: string, rows: Instrument[]) {
 }
 
 export default function PlanPage() {
+  const rang = useCssRanglar(DIAGRAMMA_RANGLARI);
   const [sex, setSex] = useState("all");
   // Server faqat rejaga kiradigan asboblarni (muddati o'tgan + 12 oy) yuboradi, sex bo'yicha saralangan holda.
   const planParams = sex === "all" ? {} : { sex };
@@ -157,18 +159,18 @@ export default function PlanPage() {
             </p>
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={chartData} barSize={24}>
-                <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#6E6E73" }} axisLine={false} tickLine={false} interval={0} />
-                <YAxis tick={{ fontSize: 10, fill: "#6E6E73" }} axisLine={false} tickLine={false} allowDecimals={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 10, fill: rang.matn }} axisLine={false} tickLine={false} interval={0} />
+                <YAxis tick={{ fontSize: 10, fill: rang.matn }} axisLine={false} tickLine={false} allowDecimals={false} />
                 <Tooltip
-                  contentStyle={{ borderRadius: 8, border: "1px solid #E5E5EA", fontSize: 12 }}
-                  cursor={{ fill: "#F5F5F7" }}
+                  contentStyle={DIAGRAMMA_TOOLTIP}
+                  cursor={{ fill: rang.fon }}
                   formatter={(v: any) => [v, "Asbob"]}
                 />
                 <Bar dataKey="count" radius={[4, 4, 0, 0]} onClick={(d: any) => setSelected(d?.payload?.key ?? d?.key ?? null)} className="cursor-pointer">
                   {chartData.map((d) => (
                     <Cell
                       key={d.key}
-                      fill={d.key === OVERDUE ? "#DC2626" : d.key === current.key ? "#0071E3" : "#93C5FD"}
+                      fill={d.key === OVERDUE ? "#DC2626" : d.key === current.key ? rang.asosiy : rang.och}
                     />
                   ))}
                 </Bar>
