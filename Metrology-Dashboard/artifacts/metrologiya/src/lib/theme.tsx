@@ -1,10 +1,13 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { VARIANTLAR, variantTop } from "@/lib/uslublar";
 
 // Uslub (тема) va rejim tanlovi brauzerda saqlanadi, serverga yuborilmaydi.
-export type ThemeName = "olchov" | "klassik" | "sanoat" | "korxona";
+// Asosiy uslublar shu yerda; qo'shimcha dizayn variantlari src/uslublar/ papkasidan olinadi.
+export type ThemeName = string;
 export type Mode = "light" | "dark" | "system";
 
 export const THEMES: { value: ThemeName; label: string }[] = [
+  ...VARIANTLAR.map((v) => ({ value: v.nom, label: v.label })),
   { value: "olchov", label: "O'lchov (qorong'i)" },
   { value: "klassik", label: "Klassik" },
   { value: "sanoat", label: "Sanoat" },
@@ -20,10 +23,32 @@ const OLCHOV_KEY = "metro-olchov-qollandi";
 
 // Qorong'i rejim o'chirib-yoqilmaydigan uslublar (doim qorong'i).
 export function doimQorongi(theme: ThemeName): boolean {
-  return theme === "olchov";
+  return theme === "olchov" || variantTop(theme)?.rejim === "qorongi";
+}
+
+// Rejimi qat'iy uslublar: yorug'/qorong'i tugmasi ko'rsatilmaydi.
+export function rejimQatiy(theme: ThemeName): boolean {
+  return doimQorongi(theme) || variantTop(theme)?.rejim === "yorug";
+}
+
+function qorongimi(theme: ThemeName, mode: Mode, sysDark: boolean): boolean {
+  if (doimQorongi(theme)) return true;
+  if (variantTop(theme)?.rejim === "yorug") return false;
+  return mode === "dark" || (mode === "system" && sysDark);
 }
 
 function readTheme(): ThemeName {
+  // Yangi dizayn varianti birlashtirilganda har bir brauzerda bir marta shu variantga o'tiladi.
+  // Bir nechta variant "standart" bo'lsa, ro'yxatdagi oxirgisi tanlanadi.
+  const standartlar = VARIANTLAR.filter((v) => v.standart);
+  const yangilar = standartlar.filter((v) => !localStorage.getItem(`metro-uslub-${v.nom}-qollandi`));
+  if (yangilar.length > 0) {
+    for (const v of standartlar) localStorage.setItem(`metro-uslub-${v.nom}-qollandi`, "1");
+    localStorage.setItem(OLCHOV_KEY, "1");
+    const tanlangan = yangilar[yangilar.length - 1].nom;
+    localStorage.setItem(THEME_KEY, tanlangan);
+    return tanlangan;
+  }
   if (!localStorage.getItem(OLCHOV_KEY)) {
     localStorage.setItem(OLCHOV_KEY, "1");
     localStorage.setItem(THEME_KEY, "olchov");
@@ -46,10 +71,7 @@ function apply(theme: ThemeName, mode: Mode) {
   const root = document.documentElement;
   if (theme === "klassik") delete root.dataset.theme;
   else root.dataset.theme = theme;
-  root.classList.toggle(
-    "dark",
-    doimQorongi(theme) || mode === "dark" || (mode === "system" && systemDark()),
-  );
+  root.classList.toggle("dark", qorongimi(theme, mode, systemDark()));
 }
 
 interface ThemeState {
@@ -78,7 +100,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     apply(theme, mode);
   }, [theme, mode, sysDark]);
 
-  const isDark = doimQorongi(theme) || mode === "dark" || (mode === "system" && sysDark);
+  const isDark = qorongimi(theme, mode, sysDark);
 
   const setTheme = (t: ThemeName) => {
     localStorage.setItem(THEME_KEY, t);

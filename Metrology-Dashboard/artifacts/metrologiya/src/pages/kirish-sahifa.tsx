@@ -1,36 +1,21 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  Activity,
-  ArrowRight,
-  BookOpen,
-  Calculator,
-  CalendarClock,
-  ClipboardList,
-  FileText,
-  Gauge,
-  History,
-  ScanLine,
-  ShieldCheck,
-} from "lucide-react";
+import { Suspense, useEffect, useRef } from "react";
+import { Activity, ArrowRight } from "lucide-react";
 import { useTheme } from "@/lib/theme";
+import { variantTop } from "@/lib/uslublar";
 import { LoginForm } from "@/pages/login";
 import {
-  korsatkichlarniOl,
-  sekinlash,
-  sonniFormatla,
-  type OchiqKorsatkichlar,
-} from "@/lib/kirish";
+  IMKONIYATLAR,
+  Paydo,
+  QADAMLAR,
+  SanaluvchiSon,
+  harakatKamaytirilgan,
+  kirishgaOt,
+  useOchiqKorsatkichlar,
+} from "@/lib/kirish-umumiy";
 
 // Kirmagan foydalanuvchi ko'radigan bosh sahifa (landing).
 // Hamma narsa shu faylda: fon animatsiyasi oddiy <canvas>, ko'rinishga kelish esa
 // IntersectionObserver bilan. Yangi kutubxona qo'shilmagan.
-
-function harakatKamaytirilgan(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
 
 // Fon: o'lchash to'ri (millimetrovka) va ustidan sekin oqib o'tuvchi signal chiziqlari,
 // xuddi ossillograf ekranidagidek. Tab yashirin bo'lsa yoki foydalanuvchi harakatni
@@ -179,159 +164,9 @@ function OlchovFoni() {
   );
 }
 
-// Element ekranga kirganda bir marta "true" bo'ladi.
-function useKorindi<T extends Element>() {
-  const ref = useRef<T>(null);
-  const [korindi, setKorindi] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setKorindi(true);
-      return;
-    }
-    const io = new IntersectionObserver(
-      (yozuvlar) => {
-        if (yozuvlar.some((y) => y.isIntersecting)) {
-          setKorindi(true);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.15 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return { ref, korindi };
-}
-
-function Paydo({
-  children,
-  kechikish = 0,
-  className = "",
-}: {
-  children: ReactNode;
-  kechikish?: number;
-  className?: string;
-}) {
-  const { ref, korindi } = useKorindi<HTMLDivElement>();
-  return (
-    <div
-      ref={ref}
-      style={{ transitionDelay: `${kechikish}ms` }}
-      className={`transition-all duration-700 ease-out motion-reduce:transition-none ${
-        korindi
-          ? "opacity-100 translate-y-0"
-          : "opacity-0 translate-y-6 motion-reduce:opacity-100 motion-reduce:translate-y-0"
-      } ${className}`}
-    >
-      {children}
-    </div>
-  );
-}
-
-function SanaluvchiSon({ qiymat }: { qiymat: number }) {
-  const { ref, korindi } = useKorindi<HTMLSpanElement>();
-  const [korinadigan, setKorinadigan] = useState(0);
-  useEffect(() => {
-    if (!korindi) return;
-    if (harakatKamaytirilgan()) {
-      setKorinadigan(qiymat);
-      return;
-    }
-    let kadr = 0;
-    const boshi = performance.now();
-    const davom = 1200;
-    const qadam = (hozir: number) => {
-      const t = (hozir - boshi) / davom;
-      setKorinadigan(qiymat * sekinlash(t));
-      if (t < 1) kadr = requestAnimationFrame(qadam);
-    };
-    kadr = requestAnimationFrame(qadam);
-    return () => cancelAnimationFrame(kadr);
-  }, [korindi, qiymat]);
-  return <span ref={ref}>{sonniFormatla(korinadigan)}</span>;
-}
-
-const IMKONIYATLAR = [
-  {
-    icon: Gauge,
-    nomi: "O'lchash vositalari reestri",
-    matn: "Har bir vosita zavod raqami, turi, diapazoni, sexi, holati va qiyoslash tarixi bilan. Excel orqali import va eksport, takrorlanishdan himoya.",
-  },
-  {
-    icon: CalendarClock,
-    nomi: "Qiyoslash va kalibrlash rejasi",
-    matn: "12 oylik reja, muddati yaqinlashgan va o'tgan vositalar ro'yxati, elektron pochta orqali ogohlantirish.",
-  },
-  {
-    icon: ShieldCheck,
-    nomi: "Etalonlar",
-    matn: "Etalonlarning qiyoslash tarixi va yaroqliligi. Har bir qiyoslashda qaysi etalon ishlatilgani yozib qo'yiladi.",
-  },
-  {
-    icon: FileText,
-    nomi: "Me'yoriy hujjatlar",
-    matn: "Qonunlar, Vazirlar Mahkamasi qarorlari va standartlar: raqami, holati va rasmiy manbaga havola bilan.",
-  },
-  {
-    icon: BookOpen,
-    nomi: "Bilim bazasi",
-    matn: "Metrologiya bo'yicha maqolalar va uch tildagi atamalar lug'ati: o'zbekcha, ruscha va inglizcha.",
-  },
-  {
-    icon: Calculator,
-    nomi: "Hisoblagichlar",
-    matn: "Pt100 qarshilik termometri, 4-20 mA tok signali, birliklarni o'girish va o'lchash noaniqligini baholash.",
-  },
-];
-
-const QADAMLAR = [
-  {
-    icon: ClipboardList,
-    nomi: "Vosita ro'yxatga olinadi",
-    matn: "Qo'lda yoki Excel fayl orqali. Har bir vositaga QR yorliq chop etiladi.",
-  },
-  {
-    icon: ScanLine,
-    nomi: "Tizim muddatni kuzatadi",
-    matn: "Qiyoslash muddati yaqinlashganda vosita rejaga tushadi va ogohlantirish yuboriladi.",
-  },
-  {
-    icon: History,
-    nomi: "Natija tarixga yoziladi",
-    matn: "Qiyoslash sanasi, natijasi va ishlatilgan etalon vositaning kartasida saqlanadi.",
-  },
-];
-
 function Korsatkichlar() {
-  const [k, setK] = useState<OchiqKorsatkichlar | null>(null);
-  const [xato, setXato] = useState(false);
-
-  useEffect(() => {
-    const ac = new AbortController();
-    korsatkichlarniOl(ac.signal)
-      .then(setK)
-      .catch((e: unknown) => {
-        if (!(e instanceof DOMException && e.name === "AbortError"))
-          setXato(true);
-      });
-    return () => ac.abort();
-  }, []);
-
+  const { xato, qatorlar } = useOchiqKorsatkichlar();
   if (xato) return null;
-
-  const qatorlar: { qiymat: number | undefined; nomi: string }[] = [
-    { qiymat: k?.asboblar, nomi: "o'lchash vositasi ro'yxatda" },
-    {
-      qiymat: k?.yaqinQiyoslov,
-      nomi: `tasi ${k?.yaqinKunlar ?? 30} kun ichida qiyoslanadi`,
-    },
-    { qiymat: k?.etalonlar, nomi: "etalon" },
-    { qiymat: k?.sexlar, nomi: "sex va bo'lim" },
-    { qiymat: k?.hujjatlar, nomi: "me'yoriy hujjat" },
-    { qiymat: k?.maqolalar, nomi: "bilim bazasi maqolasi" },
-  ];
 
   return (
     <section
@@ -362,20 +197,9 @@ function Korsatkichlar() {
   );
 }
 
-export default function KirishSahifasi() {
+// Asosiy ("O'lchov" va boshqa asosiy uslublar uchun) kirish sahifasi.
+function OlchovKirish() {
   const { theme } = useTheme();
-
-  function kirishgaOt() {
-    const bolim = document.getElementById("kirish");
-    bolim?.scrollIntoView({
-      behavior: harakatKamaytirilgan() ? "auto" : "smooth",
-      block: "center",
-    });
-    window.setTimeout(
-      () => document.getElementById("username")?.focus({ preventScroll: true }),
-      450,
-    );
-  }
 
   return (
     <div className="min-h-screen bg-[#060b16] text-slate-200 antialiased selection:bg-sky-400/30">
@@ -584,4 +408,19 @@ export default function KirishSahifasi() {
       </footer>
     </div>
   );
+}
+
+// Tanlangan uslub dizayn varianti bo'lsa (src/uslublar/), uning o'z kirish sahifasi ko'rsatiladi.
+export default function KirishSahifasi() {
+  const { theme } = useTheme();
+  const variant = variantTop(theme);
+  if (variant) {
+    const Kirish = variant.Kirish;
+    return (
+      <Suspense fallback={<div className="min-h-screen" />}>
+        <Kirish />
+      </Suspense>
+    );
+  }
+  return <OlchovKirish />;
 }
