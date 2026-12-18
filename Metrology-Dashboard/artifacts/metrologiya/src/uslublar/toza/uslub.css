@@ -1,0 +1,189 @@
+/* "Toza" dizayn varianti: oq va och kulrang fon, ingichka chegaralar, to'q ko'k urg'u.
+ * Faqat ekran uchun: chop etishda (печать) klassik ranglar qoladi.
+ * Shriftlar tizimniki (Segoe UI), internet kerak emas. */
+@media screen {
+  :root[data-theme="toza"] {
+    --c-1d1d1f: #111827;
+    --c-6e6e73: #4b5563;
+    --c-6b7280: #4b5563;
+    --c-94a3b8: #6b7280;
+    --c-f0f4ff: #f6f7f9;
+    --surface: #ffffff;
+    --c-f5f5f7: #f1f3f6;
+    --c-f3f4f6: #f1f3f6;
+    --c-f8faff: #f8f9fb;
+    --c-f0f7ff: #f3f6fd;
+    --c-e5e5ea: #e3e6eb;
+    --c-eef2ff: #eef2fd;
+    --c-e0e7ff: #e3e9fb;
+    --c-3730a3: #1e3a8a;
+    --c-0071e3: #1f4fd1;
+    --c-0077ed: #1a43b3;
+    --c-2563eb: #1f4fd1;
+    --c-1d4ed8: #1a3fae;
+    --c-1e40af: #1e3a8a;
+    --c-60a5fa: #6b8ee8;
+    --c-dbeafe: #e3ebfd;
+    --c-eff6ff: #f3f6fd;
+    --c-bfdbfe: #c9d6f8;
+    --c-0f172a: #111827;
+    --c-1e293b: #1f2937;
+    --c-1e3a5f: #1f2937;
+    --c-15803d: #166534;
+    --c-1a7f37: #166534;
+    --c-16a34a: #16a34a;
+    --c-d1fadf: #dcf5e5;
+    --c-d1fae5: #dcf5e5;
+    --c-ecfdf5: #ecf8f1;
+    --c-f0fdf4: #ecf8f1;
+    --c-dcfce7: #dcf5e5;
+    --c-a7f3d0: #b9e6c9;
+    --c-b45309: #92400e;
+    --c-d97706: #b45309;
+    --c-fef3c7: #fdf0d5;
+    --c-fffbeb: #fdf7e8;
+    --c-fde68a: #f6dca0;
+    --c-c0392b: #b42318;
+    --c-dc2626: #b42318;
+    --c-b91c1c: #991b1b;
+    --c-991b1b: #991b1b;
+    --c-fee2e2: #fde8e7;
+    --c-fff1f2: #fdf1f0;
+    --c-fecaca: #f6c4c0;
+    --diagramma-och: #c9d6f8;
+    --tugma-matn: #ffffff;
+    --menyu-fon: #ffffff;
+    --menyu-matn: #4b5563;
+    --menyu-faol-fon: #eef2fd;
+    --menyu-faol-matn: #1a3fae;
+
+    --background: 220 20% 97%;
+    --foreground: 221 39% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 221 39% 11%;
+    --card-border: 217 17% 91%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 221 39% 11%;
+    --popover-border: 217 17% 91%;
+    --primary: 224 74% 47%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 216 22% 95%;
+    --secondary-foreground: 221 39% 11%;
+    --muted: 216 22% 95%;
+    --muted-foreground: 215 14% 34%;
+    --accent: 224 79% 96%;
+    --accent-foreground: 221 39% 11%;
+    --destructive: 4 76% 40%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 217 17% 91%;
+    --input: 215 17% 86%;
+    --ring: 224 74% 47%;
+    --radius: 0.5rem;
+    --app-font-sans: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+    color-scheme: light;
+  }
+
+  /* Sahifa foni: tekis och kulrang, hech qanday naqshsiz. */
+  :root[data-theme="toza"] .ilova-fon {
+    background: #f6f7f9;
+  }
+
+  /* Yon panel: oq, o'ng tomonda ingichka chiziq. */
+  :root[data-theme="toza"] .ilova-yon-panel {
+    background: var(--menyu-fon);
+    border-right: 1px solid #e3e6eb;
+  }
+  :root[data-theme="toza"] .ilova-logo {
+    border-bottom: 1px solid #eef0f3;
+  }
+  :root[data-theme="toza"] .ilova-yon-panel .text-white {
+    color: #111827;
+  }
+  :root[data-theme="toza"] .ilova-logo svg {
+    color: #1f4fd1;
+  }
+  :root[data-theme="toza"] .ilova-nav {
+    padding-top: 12px;
+  }
+  :root[data-theme="toza"] .ilova-nav-havola {
+    color: var(--menyu-matn);
+    border-radius: 6px;
+  }
+  :root[data-theme="toza"] .ilova-nav-havola:hover {
+    background: #f3f4f6;
+    color: #111827;
+  }
+  :root[data-theme="toza"] .ilova-nav-havola.nav-faol {
+    background: var(--menyu-faol-fon);
+    color: var(--menyu-faol-matn);
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 #1f4fd1;
+  }
+  :root[data-theme="toza"] .ilova-pastki {
+    border-top-color: #e3e6eb;
+  }
+  :root[data-theme="toza"] .ilova-uslub-tanlov {
+    background: #f6f7f9;
+    color: #111827;
+    border-color: #d5dae1;
+  }
+  :root[data-theme="toza"] .ilova-foydalanuvchi {
+    color: #4b5563;
+  }
+  :root[data-theme="toza"] .ilova-pastki-tugma {
+    color: #4b5563;
+  }
+  :root[data-theme="toza"] .ilova-pastki-tugma:hover {
+    background: #f3f4f6;
+    color: #111827;
+  }
+
+  /* Kontent: sarlavhalar biroz og'irroq, kartochkalar soyasiz, faqat chegara bilan. */
+  :root[data-theme="toza"] .ilova-kontent h1 {
+    letter-spacing: -0.02em;
+  }
+  :root[data-theme="toza"] .ilova-kontent .shadow-sm,
+  :root[data-theme="toza"] .ilova-kontent .shadow {
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  }
+  :root[data-theme="toza"] .ilova-kontent .rounded-xl,
+  :root[data-theme="toza"] .ilova-kontent .rounded-2xl {
+    border-radius: 10px;
+  }
+  /* Rangli ko'rsatkich kartochkalari: gradient o'rniga oq fon va rangli yuqori chiziq. */
+  :root[data-theme="toza"] .ilova-kontent [class*="from-[color:var(--c-eff6ff)]"],
+  :root[data-theme="toza"] .ilova-kontent [class*="from-[color:var(--c-ecfdf5)]"],
+  :root[data-theme="toza"] .ilova-kontent [class*="from-[color:var(--c-fffbeb)]"],
+  :root[data-theme="toza"] .ilova-kontent [class*="from-[color:var(--c-fff1f2)]"] {
+    background: #ffffff;
+    border-color: #e3e6eb;
+  }
+  /* Jadval qatori ustiga kelganda */
+  :root[data-theme="toza"] .ilova-kontent tbody tr:hover {
+    background: #f8f9fb;
+  }
+  :root[data-theme="toza"] .ilova-kontent thead {
+    background: #f8f9fb;
+  }
+  :root[data-theme="toza"] .ilova-kontent th {
+    color: #4b5563;
+    font-weight: 600;
+  }
+
+  /* Asosiy tugmalar: tekis to'q ko'k, gradientsiz. */
+  :root[data-theme="toza"] [class*="from-[color:var(--c-0071e3)]"] {
+    background-image: none;
+    background-color: #1f4fd1;
+  }
+  :root[data-theme="toza"] [class*="from-[color:var(--c-0071e3)]"]:hover {
+    background-color: #1a43b3;
+    opacity: 1;
+  }
+
+  :root[data-theme="toza"] ::selection {
+    background: #c9d6f8;
+  }
+  :root[data-theme="toza"] :focus-visible {
+    outline-color: #1f4fd1;
+  }
+}
