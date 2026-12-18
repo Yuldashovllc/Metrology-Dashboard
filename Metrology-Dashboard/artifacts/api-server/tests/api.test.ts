@@ -10,6 +10,7 @@ import { ensureWorkshops } from "../src/lib/workshops";
 import { addDays } from "../src/lib/instrument-query";
 import { addMonths, todayInTz } from "../src/lib/status";
 import { takrorQulfi } from "../src/lib/takror";
+import { HOLAT_NOMLARI } from "../src/lib/import-shablon";
 
 // API testlari haqiqiy PostgreSQL bazasida ishlaydi va uni har safar tozalaydi.
 // Baza: TEST_DATABASE_URL (nomida "test" bo'lishi shart). Berilmasa, o'tkazib yuboriladi.
@@ -275,6 +276,38 @@ describe.skipIf(!BAZA_BOR)("API (haqiqiy baza)", () => {
       expect(r.body.imported).toBe(2);
       expect(r.body.skipped).toBe(4);
       expect(r.body.duplicates).toBe(1);
+    });
+
+    it("saytdagi shablon to'ldirilsa, xatosiz import bo'ladi", async () => {
+      const shablon = await fetch(base + "/api/instruments/import/template", { headers: { cookie: adminCookie } });
+      expect(shablon.status).toBe(200);
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(await shablon.arrayBuffer());
+      const ws = wb.getWorksheet("Asboblar")!;
+      expect(ws.rowCount).toBe(1);
+      const sana = (s: string) => new Date(s + "T00:00:00Z");
+      // Namuna varag'idagi qatorlar va Excel'da odatda yoziladigan ko'rinishlar.
+      const namuna = wb.getWorksheet("Namuna")!;
+      namuna.eachRow((r, n) => {
+        if (n > 1) ws.addRow((r.values as ExcelJS.CellValue[]).slice(1));
+      });
+      ws.addRow(["Shablon manometri", "000123", "Полиэтилен", sana(addDays(todayInTz(), 120)), sana(addDays(todayInTz(), -245)), 12, HOLAT_NOMLARI[1], "", "", "", "", "", ""]);
+      ws.addRow(["Shablon termometri", "T-77", SEXLAR[3], "", "15.01.2026", "24", "", "TT", "0–150 °C", "1", "", "", "Matn sana"]);
+      const buf = await wb.xlsx.writeBuffer();
+      const form = new FormData();
+      form.append("file", new Blob([buf]), "shablon.xlsx");
+      const r = await api("/api/instruments/import", { cookie: adminCookie, form });
+      expect(r.status, JSON.stringify(r.body)).toBe(201);
+      expect(r.body).toMatchObject({ imported: 5, skipped: 0, errors: [] });
+      const q = await db.execute(sql`select zavod_raqami, sex, holat, keyingi_qiyoslov::text as k, mpi_oy from instruments where nomi like 'Shablon%' or zavod_raqami in ('0045871', 'T-505', '123456') order by zavod_raqami`);
+      const qatorlar = q.rows as { zavod_raqami: string; sex: string; holat: string; k: string; mpi_oy: number | null }[];
+      expect(qatorlar.map((x) => x.zavod_raqami)).toEqual(["000123", "0045871", "123456", "T-505", "T-77"]);
+      expect(qatorlar.find((x) => x.zavod_raqami === "0045871")?.k).toBe("2027-11-20");
+      expect(qatorlar.find((x) => x.zavod_raqami === "T-77")?.k).toBe("2028-01-15");
+      expect(qatorlar.find((x) => x.zavod_raqami === "000123")).toMatchObject({ sex: "Polietilen zavodi", holat: "tamirda" });
+      expect(qatorlar.find((x) => x.zavod_raqami === "T-505")?.holat).toBe("konservatsiyada");
+      // Boshqa sexlardagi asboblar keyingi testlardagi sex ro'yxatiga xalaqit bermasin.
+      await db.execute(sql`delete from instruments where nomi like 'Shablon%' or zavod_raqami in ('0045871', 'T-505', '123456')`);
     });
 
     it("bir vaqtdagi ikkita bir xil import faylni ikki marta yozmaydi", async () => {

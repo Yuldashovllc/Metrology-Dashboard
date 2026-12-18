@@ -4,6 +4,8 @@ import { addDays, likeNaqsh } from "../src/lib/instrument-query";
 import { takrorKaliti } from "../src/lib/takror";
 import { parseDate, parseHolat, parseMpi, sarlavhaXaritasi } from "../src/routes/import";
 import { etalonStatusi } from "../src/lib/etalon";
+import { importShabloni, SHABLON_USTUNLARI } from "../src/lib/import-shablon";
+import { readFirstSheet, workbookBuffer } from "../src/lib/excel";
 
 // Bu testlar bazasiz ishlaydi: holat qoidasi, sanalar va Excel qatorlarini o'qish.
 
@@ -131,5 +133,26 @@ describe("etalon holati", () => {
     expect(etalonStatusi({ keyingiQiyoslov: bugun, holat: "ishlatilmoqda", oxirgiNatija: "yaroqli" })).toEqual({ status: "due_soon", qolganKun: 0 });
     expect(etalonStatusi({ keyingiQiyoslov: addDays(bugun, -1), holat: "tamirda", oxirgiNatija: "yaroqli" }).status).toBe("overdue");
     expect(etalonStatusi({ keyingiQiyoslov: addDays(bugun, 31), holat: "ishlatilmoqda", oxirgiNatija: "yaroqli" }).status).toBe("active");
+  });
+});
+
+describe("Excel import shabloni", () => {
+  it("shablon sarlavhalari 13 ta maydonning har biriga bittadan tushadi", () => {
+    const m = sarlavhaXaritasi(SHABLON_USTUNLARI.map((u) => u.sarlavha.trim().toLowerCase()));
+    expect(m).toEqual({
+      nomi: 0, zavodRaqami: 1, sex: 2, keyingiQiyoslov: 3, oxirgiQiyoslov: 4, mpiOy: 5, holat: 6,
+      turi: 7, diapazon: 8, aniqlikSinfi: 9, guvohnomaRaqami: 10, tashkilot: 11, izoh: 12,
+    });
+  });
+
+  it("birinchi varaqda faqat sarlavha bor, namuna qatorlar import qilinmaydi", async () => {
+    const buf = await workbookBuffer(importShabloni());
+    const raw = await readFirstSheet(buf);
+    expect(raw).toHaveLength(1);
+    expect(raw[0]).toEqual(SHABLON_USTUNLARI.map((u) => u.sarlavha));
+  });
+
+  it("varaqlar tartibi: Asboblar birinchi, Sexlar varag'i ro'yxat uchun bor", () => {
+    expect(importShabloni().worksheets.map((w) => w.name)).toEqual(["Asboblar", "Ko'rsatma", "Namuna", "Sexlar"]);
   });
 });

@@ -87,7 +87,7 @@ export default function ImportPage() {
             <div>
               <h2 className="text-sm font-semibold text-[color:var(--c-1d1d1f)]">Shablon fayl</h2>
               <p className="text-xs text-[color:var(--c-6e6e73)] mt-1">
-                Kerakli ustunlar bilan tayyor shablon yuklab oling
+                Ustunlar, ochiladigan ro'yxatlar va ko'rsatma bilan tayyor shablon. Sayt faqat birinchi varaqni ("Asboblar") o'qiydi
               </p>
             </div>
             <a
