@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from "react";
 import { Activity } from "lucide-react";
-import { useTheme } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,7 +7,6 @@ import { useAuth } from "@/lib/auth";
 
 // Login shakli alohida: bosh sahifada (landing) ham, oddiy sahifada ham ishlatiladi.
 export function LoginForm({ autoFocus = true, className = "" }: { autoFocus?: boolean; className?: string }) {
-  const { theme } = useTheme();
   const { login } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -30,11 +28,6 @@ export function LoginForm({ autoFocus = true, className = "" }: { autoFocus?: bo
 
   return (
     <form onSubmit={onSubmit} className={`w-full max-w-sm bg-[color:var(--surface)] rounded-2xl shadow-xl p-8 space-y-5 ${className}`}>
-      {theme === "korxona" && (
-        <div className="rounded-lg bg-white p-2">
-          <img src={`${import.meta.env.BASE_URL}logo-korxona.png`} alt="Korxona logotipi" className="h-14 w-auto mx-auto" />
-        </div>
-      )}
       <div className="flex items-center gap-2 font-semibold text-[color:var(--c-1d1d1f)]">
         <Activity className="w-6 h-6 text-[color:var(--c-0071e3)]" />
         <span>Metrologiya bo'limi</span>
