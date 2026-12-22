@@ -199,8 +199,6 @@ function Korsatkichlar() {
 
 // Asosiy ("O'lchov" va boshqa asosiy uslublar uchun) kirish sahifasi.
 function OlchovKirish() {
-  const { theme } = useTheme();
-
   return (
     <div className="min-h-screen bg-[#060b16] text-slate-200 antialiased selection:bg-sky-400/30">
       {/* Yuqori panel */}
@@ -210,17 +208,7 @@ function OlchovKirish() {
             href="#bosh"
             className="flex items-center gap-2 font-semibold text-white"
           >
-            {theme === "korxona" ? (
-              <span className="rounded-md bg-white p-1">
-                <img
-                  src={`${import.meta.env.BASE_URL}logo-korxona.png`}
-                  alt="Korxona logotipi"
-                  className="h-6 w-auto"
-                />
-              </span>
-            ) : (
-              <Activity className="h-5 w-5 text-sky-400" />
-            )}
+            <Activity className="h-5 w-5 text-sky-400" />
             <span>Metrologiya bo'limi</span>
           </a>
           <nav className="hidden items-center gap-8 text-sm text-slate-400 md:flex">
