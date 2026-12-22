@@ -63,21 +63,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="ilova-fon flex min-h-screen w-full bg-[color:var(--c-f0f4ff)] flex-col md:flex-row font-sans">
       <aside className="ilova-yon-panel w-full md:w-64 bg-gradient-to-b from-[var(--nav-from)] to-[var(--nav-to)] flex-shrink-0 flex flex-col hidden md:flex md:sticky md:top-0 md:h-screen">
-        {theme === "korxona" ? (
-          <div className="ilova-logo p-4">
-            <div className="rounded-lg bg-white px-3 py-2">
-              <img src={`${import.meta.env.BASE_URL}logo-korxona.png`} alt="Korxona logotipi" className="h-10 w-auto mx-auto" />
-            </div>
-            <div className="mt-2 text-center text-xs font-semibold text-white">Metrologiya bo'limi</div>
+        <div className="ilova-logo p-5 h-16 flex items-center">
+          <div className="flex items-center gap-2 font-semibold text-sm text-white min-w-0">
+            <Activity className="w-5 h-5 shrink-0 text-[color:var(--c-60a5fa)]" />
+            <span className="truncate">Metrologiya bo'limi</span>
           </div>
-        ) : (
-          <div className="ilova-logo p-5 h-16 flex items-center">
-            <div className="flex items-center gap-2 font-semibold text-sm text-white min-w-0">
-              <Activity className="w-5 h-5 shrink-0 text-[color:var(--c-60a5fa)]" />
-              <span className="truncate">Metrologiya bo'limi</span>
-            </div>
-          </div>
-        )}
+        </div>
 
         <nav className="ilova-nav flex-1 px-3 py-2 space-y-1 overflow-y-auto">
           {navItems.map(({ href, icon: Icon, label, badge }) => (
