@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import { Layout } from "@/components/layout";
 import Dashboard from "@/pages/dashboard";
+import AsboblarPage from "@/pages/asboblar";
 import BilimPage from "@/pages/bilim";
 import BilimMaqolaPage from "@/pages/bilim-maqola";
 import BilimFormaPage from "@/pages/bilim-forma";
@@ -53,6 +54,7 @@ function Router() {
         <Layout>
           <Switch>
             <Route path="/" component={Dashboard} />
+            <Route path="/asboblar" component={AsboblarPage} />
             <Route path="/instruments/new" component={InstrumentForm} />
             <Route path="/notifications" component={Notifications} />
             <Route path="/hujjatlar" component={HujjatlarPage} />
