@@ -10,9 +10,9 @@ import { keepPreviousData } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { formatDateUz } from "@/lib/utils";
 import { Search, Plus, Loader2, Download, Printer, ChevronLeft, ChevronRight } from "lucide-react";
-import { InstrumentStatus, ListInstrumentsStatus } from "@workspace/api-client-react";
+import { ListInstrumentsStatus } from "@workspace/api-client-react";
+import { MuddatBelgisi, MuddatLegendasi, MuddatSana, muddatChizigi } from "@/components/muddat-belgisi";
 import { useAuth } from "@/lib/auth";
 import { SexSelect } from "@/lib/sexlar";
 
@@ -63,20 +63,6 @@ export default function Dashboard() {
     if (pageData && page > 0 && page >= pageCount) setPage(pageCount - 1);
   }, [pageData, page, pageCount]);
 
-  const getStatusBadge = (status: InstrumentStatus, qolganKun: number) => {
-    switch (status) {
-      case 'active':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-d1fadf)] text-[color:var(--c-1a7f37)]">Soz ({qolganKun} kun)</span>;
-      case 'due_soon':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-fef3c7)] text-[color:var(--c-b45309)]">Yaqinlashmoqda ({qolganKun} kun)</span>;
-      case 'overdue':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-fee2e2)] text-[color:var(--c-c0392b)]">Muddati o'tgan ({Math.abs(qolganKun)} kun)</span>;
-      case 'konservatsiya':
-        return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-f5f5f7)] text-[color:var(--c-6e6e73)]">Konservatsiyada</span>;
-      default:
-        return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-f5f5f7)] text-[color:var(--c-6e6e73)]">{status}</span>;
-    }
-  };
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto font-sans">
@@ -196,6 +182,8 @@ export default function Dashboard() {
         </div>
       </div>
 
+      <MuddatLegendasi className="-mb-4 px-1" />
+
       <div className={`bg-[color:var(--surface)] rounded-xl shadow-sm overflow-hidden transition-opacity ${isFetching && !isInstrumentsLoading ? "opacity-60" : ""}`}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
@@ -228,12 +216,12 @@ export default function Dashboard() {
                     className="hover:bg-[color:var(--c-f5f5f7)] transition-colors cursor-pointer group"
                     onClick={() => setLocation(`/instruments/${inst.id}`)}
                   >
-                    <td className="px-6 py-4 font-medium text-[color:var(--c-1d1d1f)]">{inst.nomi}</td>
+                    <td className="px-6 py-4 font-medium text-[color:var(--c-1d1d1f)]" style={muddatChizigi(inst.status)}>{inst.nomi}</td>
                     <td className="px-6 py-4 text-[color:var(--c-6e6e73)] font-mono text-xs">{inst.zavodRaqami}</td>
                     <td className="px-6 py-4 text-[color:var(--c-1d1d1f)]">{inst.sex}</td>
-                    <td className="px-6 py-4 text-[color:var(--c-1d1d1f)]">{formatDateUz(inst.keyingiQiyoslov)}</td>
+                    <td className="px-6 py-4 text-[color:var(--c-1d1d1f)]"><MuddatSana sana={inst.keyingiQiyoslov} status={inst.status} /></td>
                     <td className="px-6 py-4 text-right">
-                      {getStatusBadge(inst.status, inst.qolganKun)}
+                      <MuddatBelgisi status={inst.status} qolganKun={inst.qolganKun} />
                     </td>
                   </tr>
                 ))

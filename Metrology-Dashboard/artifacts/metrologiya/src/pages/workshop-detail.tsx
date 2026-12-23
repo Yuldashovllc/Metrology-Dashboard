@@ -1,39 +1,9 @@
 import { useParams, useLocation } from "wouter";
-import { useListInstruments, getListInstrumentsQueryKey, InstrumentStatus } from "@workspace/api-client-react";
+import { useListInstruments, getListInstrumentsQueryKey } from "@workspace/api-client-react";
+import { MuddatBelgisi, MuddatLegendasi, MuddatSana, muddatChizigi } from "@/components/muddat-belgisi";
 import { useAuth } from "@/lib/auth";
 import { ArrowLeft, Loader2, Plus, Download, Printer } from "lucide-react";
-import { formatDateUz } from "@/lib/utils";
 
-function getStatusBadge(status: InstrumentStatus, qolganKun: number) {
-  switch (status) {
-    case "active":
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-d1fadf)] text-[color:var(--c-1a7f37)]">
-          Soz ({qolganKun} kun)
-        </span>
-      );
-    case "due_soon":
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-fef3c7)] text-[color:var(--c-b45309)]">
-          Yaqinlashmoqda ({qolganKun} kun)
-        </span>
-      );
-    case "overdue":
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-fee2e2)] text-[color:var(--c-c0392b)]">
-          Muddati o'tgan ({Math.abs(qolganKun)} kun)
-        </span>
-      );
-    case "konservatsiya":
-      return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-f5f5f7)] text-[color:var(--c-6e6e73)]">Konservatsiyada</span>;
-    default:
-      return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-f5f5f7)] text-[color:var(--c-6e6e73)]">
-          {status}
-        </span>
-      );
-  }
-}
 
 export default function WorkshopDetail() {
   const { sex } = useParams<{ sex: string }>();
@@ -126,6 +96,8 @@ export default function WorkshopDetail() {
         </div>
       </div>
 
+      <MuddatLegendasi className="-mb-4 px-1" />
+
       <div className="bg-[color:var(--surface)] rounded-xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
@@ -157,10 +129,10 @@ export default function WorkshopDetail() {
                     className="hover:bg-[color:var(--c-f5f5f7)] transition-colors cursor-pointer"
                     onClick={() => setLocation(`/instruments/${inst.id}`)}
                   >
-                    <td className="px-6 py-4 font-medium text-[color:var(--c-1d1d1f)]">{inst.nomi}</td>
+                    <td className="px-6 py-4 font-medium text-[color:var(--c-1d1d1f)]" style={muddatChizigi(inst.status)}>{inst.nomi}</td>
                     <td className="px-6 py-4 text-[color:var(--c-6e6e73)] font-mono text-xs">{inst.zavodRaqami}</td>
-                    <td className="px-6 py-4 text-[color:var(--c-1d1d1f)]">{formatDateUz(inst.keyingiQiyoslov)}</td>
-                    <td className="px-6 py-4 text-right">{getStatusBadge(inst.status, inst.qolganKun)}</td>
+                    <td className="px-6 py-4 text-[color:var(--c-1d1d1f)]"><MuddatSana sana={inst.keyingiQiyoslov} status={inst.status} /></td>
+                    <td className="px-6 py-4 text-right"><MuddatBelgisi status={inst.status} qolganKun={inst.qolganKun} /></td>
                   </tr>
                 ))
               )}
