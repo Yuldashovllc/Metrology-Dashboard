@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Activity, Wrench, Bell, FileUp, Factory, ScanLine, BarChart2, Users, LogOut, ClipboardList, BookOpen, CalendarRange, Moon, Sun, Archive, Ruler, Table2 } from "lucide-react";
+import { Activity, Wrench, Bell, FileUp, Factory, ScanLine, BarChart2, Users, LogOut, ClipboardList, BookOpen, CalendarRange, Archive, Ruler, Table2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetInstrumentSummary } from "@workspace/api-client-react";
 import { GraduationCap } from "lucide-react";
@@ -7,7 +7,6 @@ import { useAuth } from "@/lib/auth";
 import { Calculator } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Library } from "lucide-react";
-import { THEMES, rejimQatiy, useTheme, type ThemeName } from "@/lib/theme";
 import { apiJson, type EtalonSummary } from "@/lib/etalonlar";
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -15,9 +14,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { data: summary } = useGetInstrumentSummary();
   const overdueCount = summary?.overdue ?? 0;
   const { user, isAdmin, logout } = useAuth();
-  const { theme, setTheme, isDark, toggleDark } = useTheme();
-  // Rejimi qat'iy uslublarda (masalan "O'lchov" doim qorong'i) yorug'/qorong'i tugmasi kerak emas.
-  const rejimTugmasi = !rejimQatiy(theme);
   // Admin uchun: ko'rib chiqilmagan (yangi) so'rovlar soni
   const { data: reqCount } = useQuery({
     queryKey: ["requests-count"],
@@ -115,29 +111,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="ilova-pastki p-3 border-t border-white/10">
-          <div className="flex items-center gap-2 px-3 pb-3">
-            <select
-              value={theme}
-              onChange={(e) => setTheme(e.target.value as ThemeName)}
-              aria-label="Uslub"
-              className="ilova-uslub-tanlov flex-1 min-w-0 rounded-md bg-white/10 text-white text-xs px-2 py-1.5 border border-white/10 [&>option]:text-black"
-            >
-              {THEMES.map((t) => (
-                <option key={t.value} value={t.value}>Uslub: {t.label}</option>
-              ))}
-            </select>
-            {rejimTugmasi && (
-              <button
-                type="button"
-                onClick={toggleDark}
-                aria-label={isDark ? "Yorug' rejim" : "Qorong'i rejim"}
-                title={isDark ? "Yorug' rejim" : "Qorong'i rejim"}
-                className="ilova-pastki-tugma p-1.5 rounded-md text-[color:var(--c-94a3b8)] hover:bg-white/10 hover:text-white"
-              >
-                {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              </button>
-            )}
-          </div>
           <div className="ilova-foydalanuvchi px-3 pb-2 text-xs text-[color:var(--c-94a3b8)] truncate">
             {user?.fullName || user?.username}
             <span className="block text-[11px] opacity-70">{isAdmin ? "Bo'lim xodimi" : "Faqat ko'rish"}</span>
@@ -160,16 +133,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <span>Metrologiya</span>
           </div>
           <div className="flex gap-1">
-            {rejimTugmasi && (
-              <button
-                type="button"
-                onClick={toggleDark}
-                aria-label={isDark ? "Yorug' rejim" : "Qorong'i rejim"}
-                className="p-2 text-[color:var(--c-6e6e73)] hover:text-[color:var(--c-1d1d1f)]"
-              >
-                {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-              </button>
-            )}
             <Link href="/" className="p-2 text-[color:var(--c-6e6e73)] hover:text-[color:var(--c-1d1d1f)]" aria-label="Bosh panel">
               <Activity className="w-5 h-5" />
             </Link>

@@ -1,121 +1,40 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import { VARIANTLAR, variantTop } from "@/lib/uslublar";
+import { createContext, useContext, useEffect } from "react";
+import "@/uslublar/toza/uslub.css";
 
-// Uslub (тема) va rejim tanlovi brauzerda saqlanadi, serverga yuborilmaydi.
-// Asosiy uslublar shu yerda; qo'shimcha dizayn variantlari src/uslublar/ papkasidan olinadi.
-export type ThemeName = string;
-export type Mode = "light" | "dark" | "system";
+// Saytda bitta uslub bor: "Toza" (src/uslublar/toza/). Uslub menyusi va qorong'i rejim
+// olib tashlangan: har bir yangi sahifani bir nechta uslubda tekshirish shart emas.
+// Uslub ranglari src/uslublar/toza/uslub.css da, asos (va chop etish) ranglari theme.css da.
+export const ASOSIY_USLUB = "toza";
 
-export const THEMES: { value: ThemeName; label: string }[] = [
-  ...VARIANTLAR.map((v) => ({ value: v.nom, label: v.label })),
-  { value: "olchov", label: "O'lchov (qorong'i)" },
-  { value: "klassik", label: "Klassik" },
-  { value: "sanoat", label: "Sanoat" },
-  { value: "korxona", label: "Korxona" },
-];
+// Eski uslub tanlovlari brauzerda qolgan bo'lsa, tozalanadi.
+const ESKI_KALITLAR = ["metro-theme", "metro-mode", "metro-olchov-qollandi"];
 
-const THEME_KEY = "metro-theme";
-const MODE_KEY = "metro-mode";
-// "O'lchov" uslubi kirish sahifasi bilan bir xil qorong'i ko'rinish. U chiqqanda har bir
-// brauzerda bir marta shu uslubga o'tkaziladi; keyin foydalanuvchi "Uslub" menyusidan
-// boshqasini tanlasa, tanlovi saqlanib qoladi.
-const OLCHOV_KEY = "metro-olchov-qollandi";
-
-// Qorong'i rejim o'chirib-yoqilmaydigan uslublar (doim qorong'i).
-export function doimQorongi(theme: ThemeName): boolean {
-  return theme === "olchov" || variantTop(theme)?.rejim === "qorongi";
-}
-
-// Rejimi qat'iy uslublar: yorug'/qorong'i tugmasi ko'rsatilmaydi.
-export function rejimQatiy(theme: ThemeName): boolean {
-  return doimQorongi(theme) || variantTop(theme)?.rejim === "yorug";
-}
-
-function qorongimi(theme: ThemeName, mode: Mode, sysDark: boolean): boolean {
-  if (doimQorongi(theme)) return true;
-  if (variantTop(theme)?.rejim === "yorug") return false;
-  return mode === "dark" || (mode === "system" && sysDark);
-}
-
-function readTheme(): ThemeName {
-  // Yangi dizayn varianti birlashtirilganda har bir brauzerda bir marta shu variantga o'tiladi.
-  // Bir nechta variant "standart" bo'lsa, ro'yxatdagi oxirgisi tanlanadi.
-  const standartlar = VARIANTLAR.filter((v) => v.standart);
-  const yangilar = standartlar.filter((v) => !localStorage.getItem(`metro-uslub-${v.nom}-qollandi`));
-  if (yangilar.length > 0) {
-    for (const v of standartlar) localStorage.setItem(`metro-uslub-${v.nom}-qollandi`, "1");
-    localStorage.setItem(OLCHOV_KEY, "1");
-    const tanlangan = yangilar[yangilar.length - 1].nom;
-    localStorage.setItem(THEME_KEY, tanlangan);
-    return tanlangan;
-  }
-  if (!localStorage.getItem(OLCHOV_KEY)) {
-    localStorage.setItem(OLCHOV_KEY, "1");
-    localStorage.setItem(THEME_KEY, "olchov");
-    return "olchov";
-  }
-  const v = localStorage.getItem(THEME_KEY);
-  return THEMES.some((t) => t.value === v) ? (v as ThemeName) : "olchov";
-}
-
-function readMode(): Mode {
-  const v = localStorage.getItem(MODE_KEY);
-  return v === "light" || v === "dark" ? v : "system";
-}
-
-function systemDark(): boolean {
-  return window.matchMedia("(prefers-color-scheme: dark)").matches;
-}
-
-function apply(theme: ThemeName, mode: Mode) {
+function apply() {
   const root = document.documentElement;
-  if (theme === "klassik") delete root.dataset.theme;
-  else root.dataset.theme = theme;
-  root.classList.toggle("dark", qorongimi(theme, mode, systemDark()));
+  root.dataset.theme = ASOSIY_USLUB;
+  root.classList.remove("dark");
+  try {
+    for (const k of ESKI_KALITLAR) localStorage.removeItem(k);
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k?.startsWith("metro-uslub-")) localStorage.removeItem(k);
+    }
+  } catch {
+    // localStorage yopiq bo'lsa (maxfiy rejim), muhim emas.
+  }
 }
 
 interface ThemeState {
-  theme: ThemeName;
-  mode: Mode;
+  theme: string;
   isDark: boolean;
-  setTheme: (t: ThemeName) => void;
-  toggleDark: () => void;
 }
 
+const HOLAT: ThemeState = { theme: ASOSIY_USLUB, isDark: false };
 const ThemeContext = createContext<ThemeState | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeName>(readTheme);
-  const [mode, setMode] = useState<Mode>(readMode);
-  const [sysDark, setSysDark] = useState(systemDark);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => setSysDark(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-
-  useEffect(() => {
-    apply(theme, mode);
-  }, [theme, mode, sysDark]);
-
-  const isDark = qorongimi(theme, mode, sysDark);
-
-  const setTheme = (t: ThemeName) => {
-    localStorage.setItem(THEME_KEY, t);
-    setThemeState(t);
-  };
-
-  const toggleDark = () => {
-    const next: Mode = isDark ? "light" : "dark";
-    localStorage.setItem(MODE_KEY, next);
-    setMode(next);
-  };
-
-  return (
-    <ThemeContext.Provider value={{ theme, mode, isDark, setTheme, toggleDark }}>{children}</ThemeContext.Provider>
-  );
+  useEffect(apply, []);
+  return <ThemeContext.Provider value={HOLAT}>{children}</ThemeContext.Provider>;
 }
 
 // Recharts kabi SVG chizmalar uchun: CSS o'zgaruvchining hozirgi qiymati (hex).

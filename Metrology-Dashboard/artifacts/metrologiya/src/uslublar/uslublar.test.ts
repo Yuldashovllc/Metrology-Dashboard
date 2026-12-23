@@ -53,8 +53,8 @@ const JUFTLAR: [string, string][] = [
 ];
 
 describe("dizayn variantlari", () => {
-  it("kamida bitta variant bor yoki papka bo'sh", () => {
-    expect(Array.isArray(variantlar)).toBe(true);
+  it("faqat bitta uslub bor: toza", () => {
+    expect(variantlar).toEqual(["toza"]);
   });
 
   for (const nom of variantlar) {
@@ -63,8 +63,7 @@ describe("dizayn variantlari", () => {
       const r = ranglar(css);
       const ol = (k: string) => (k.startsWith("#") ? k : r[k]);
 
-      it("index.tsx va kirish.tsx bor", () => {
-        expect(existsSync(join(papka, nom, "index.tsx"))).toBe(true);
+      it("kirish.tsx bor", () => {
         expect(existsSync(join(papka, nom, "kirish.tsx"))).toBe(true);
       });
 
