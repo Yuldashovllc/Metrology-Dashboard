@@ -379,6 +379,87 @@ describe.skipIf(!BAZA_BOR)("API (haqiqiy baza)", () => {
     });
   });
 
+  describe("bosh panel va asboblar jadvali", () => {
+    it("panel raqamlari to'liq ro'yxatdan hisoblangan natija bilan mos", async () => {
+      const bugun = todayInTz();
+      const oyOxiri = (() => {
+        const [y, m] = bugun.split("-").map(Number);
+        return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+      })();
+      await api("/api/instruments", { cookie: adminCookie, json: asbob("Panel bugun", "PN-1", bugun) });
+      await api("/api/instruments", { cookie: adminCookie, json: asbob("Panel hafta", "PN-2", addDays(bugun, 7)) });
+      await api("/api/instruments", { cookie: adminCookie, json: asbob("Panel o'tgan", "PN-3", addDays(bugun, -400)) });
+
+      const hammasi = (await api("/api/instruments", { cookie: adminCookie })).body as any[];
+      const ishda = hammasi.filter((i) => i.status !== "konservatsiya");
+      const p = (await api("/api/instruments/panel", { cookie: adminCookie })).body;
+      expect(p.bugun).toBe(bugun);
+      expect(p.oyOxiri).toBe(oyOxiri);
+      expect(p.yaqinKun).toBe(30);
+      expect(p.jami).toBe(hammasi.length);
+      expect(p.otgan).toBe(hammasi.filter((i) => i.status === "overdue").length);
+      expect(p.yaqin).toBe(hammasi.filter((i) => i.status === "due_soon").length);
+      expect(p.konservatsiya).toBe(hammasi.filter((i) => i.status === "konservatsiya").length);
+      expect(p.buOy).toBe(ishda.filter((i) => i.keyingiQiyoslov.slice(0, 7) === bugun.slice(0, 7)).length);
+      expect(p.buOyQolgan).toBe(ishda.filter((i) => i.keyingiQiyoslov >= bugun && i.keyingiQiyoslov <= oyOxiri).length);
+      expect(p.hafta).toBe(ishda.filter((i) => i.qolganKun >= 0 && i.qolganKun <= 7).length);
+      // Sexlar kesimi umumiy sonlarga qo'shiladi.
+      const yigindi = (k: string) => p.sexlar.reduce((n: number, s: any) => n + s[k], 0);
+      expect(yigindi("jami")).toBe(p.jami);
+      expect(yigindi("otgan")).toBe(p.otgan);
+      expect(yigindi("buOy")).toBe(p.buOy);
+      // Eng eski muddati o'tgan asbob ro'yxatda birinchi.
+      expect(p.otganlar[0].zavodRaqami).toBe("PN-3");
+      expect(p.otganlar.length).toBeLessThanOrEqual(5);
+      expect(p.haftadagilar.map((i: any) => i.zavodRaqami)).toContain("PN-1");
+      expect(p.haftadagilar.every((i: any) => i.qolganKun >= 0 && i.qolganKun <= 7)).toBe(true);
+    });
+
+    it("sahifa sana oralig'i, asbob holati va tartib bo'yicha saralaydi", async () => {
+      const bugun = todayInTz();
+      const dan = addDays(bugun, 1);
+      const gacha = addDays(bugun, 7);
+      const hammasi = (await api("/api/instruments", { cookie: adminCookie })).body as any[];
+      const kutilgan = hammasi.filter((i) => i.keyingiQiyoslov >= dan && i.keyingiQiyoslov <= gacha);
+      const r = await api(`/api/instruments/page?limit=200&offset=0&dan=${dan}&gacha=${gacha}`, { cookie: adminCookie });
+      expect(r.status).toBe(200);
+      expect(r.body.total).toBe(kutilgan.length);
+      expect(r.body.items.map((i: any) => i.zavodRaqami)).toContain("PN-2");
+      expect(r.body.items.map((i: any) => i.zavodRaqami)).not.toContain("PN-1");
+
+      const konserv = (await api("/api/instruments/page?limit=200&offset=0&holat=konservatsiyada", { cookie: adminCookie })).body;
+      expect(konserv.total).toBe(hammasi.filter((i) => i.holat === "konservatsiyada").length);
+      expect(konserv.items.every((i: any) => i.holat === "konservatsiyada")).toBe(true);
+
+      const teskari = (await api("/api/instruments/page?limit=5&offset=0&tartib=-muddat", { cookie: adminCookie })).body;
+      const eng = [...hammasi].sort((a, b) => b.keyingiQiyoslov.localeCompare(a.keyingiQiyoslov))[0];
+      expect(teskari.items[0].keyingiQiyoslov).toBe(eng.keyingiQiyoslov);
+
+      const nomlar = (await api("/api/instruments/page?limit=50&offset=0&tartib=nomi&search=panel", { cookie: adminCookie })).body;
+      const n = nomlar.items.map((i: any) => i.nomi.toLowerCase());
+      expect(n).toEqual([...n].sort());
+
+      expect((await api("/api/instruments/page?limit=10&dan=2026-13-01", { cookie: adminCookie })).status).toBe(400);
+      expect((await api(`/api/instruments/page?limit=10&dan=${gacha}&gacha=${dan}`, { cookie: adminCookie })).status).toBe(400);
+      expect((await api("/api/instruments/page?limit=10&holat=yoq", { cookie: adminCookie })).status).toBe(400);
+      expect((await api("/api/instruments/page?limit=10&tartib=narx", { cookie: adminCookie })).status).toBe(400);
+    });
+
+    it("Excel eksport jadvaldagi filtrlar bilan bir xil qatorlarni beradi", async () => {
+      const bugun = todayInTz();
+      const dan = addDays(bugun, 1);
+      const gacha = addDays(bugun, 7);
+      const sahifa = (await api(`/api/instruments/page?limit=200&offset=0&dan=${dan}&gacha=${gacha}`, { cookie: adminCookie })).body;
+      const res = await fetch(`${base}/api/instruments/export?dan=${dan}&gacha=${gacha}`, { headers: { cookie: adminCookie } });
+      expect(res.status).toBe(200);
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(await res.arrayBuffer());
+      const ws = wb.worksheets[0];
+      expect(ws.rowCount - 1).toBe(sahifa.total);
+      expect((await api("/api/instruments/export?holat=yoq", { cookie: adminCookie })).status).toBe(400);
+    });
+  });
+
   describe("etalonlar registri", () => {
     const bugun = () => todayInTz();
     let e1 = 0; // muddatlari orasida uzilish bor

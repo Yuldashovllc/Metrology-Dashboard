@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Activity, Wrench, Bell, FileUp, Factory, ScanLine, BarChart2, Users, LogOut, ClipboardList, BookOpen, CalendarRange, Moon, Sun, Archive, Ruler } from "lucide-react";
+import { Activity, Wrench, Bell, FileUp, Factory, ScanLine, BarChart2, Users, LogOut, ClipboardList, BookOpen, CalendarRange, Moon, Sun, Archive, Ruler, Table2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetInstrumentSummary } from "@workspace/api-client-react";
 import { GraduationCap } from "lucide-react";
@@ -38,7 +38,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const etalonMuammo = (etalonSummary?.overdue ?? 0) + (etalonSummary?.yaroqsiz ?? 0);
 
   const navItems: { href: string; icon: typeof Activity; label: string; badge?: number }[] = [
-    { href: "/", icon: Activity, label: "Bosh sahifa" },
+    { href: "/", icon: Activity, label: "Bosh panel" },
+    { href: "/asboblar", icon: Table2, label: "Asboblar" },
     { href: "/workshops", icon: Factory, label: "Sexlar" },
     { href: "/hujjatlar", icon: Library, label: "Hujjatlar" },
     { href: "/statistics", icon: BarChart2, label: "Statistika" },
@@ -169,8 +170,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
               </button>
             )}
-            <Link href="/" className="p-2 text-[color:var(--c-6e6e73)] hover:text-[color:var(--c-1d1d1f)]">
+            <Link href="/" className="p-2 text-[color:var(--c-6e6e73)] hover:text-[color:var(--c-1d1d1f)]" aria-label="Bosh panel">
               <Activity className="w-5 h-5" />
+            </Link>
+            <Link href="/asboblar" className="p-2 text-[color:var(--c-6e6e73)] hover:text-[color:var(--c-1d1d1f)]" aria-label="Asboblar">
+              <Table2 className="w-5 h-5" />
             </Link>
             {isAdmin && (
               <Link href="/instruments/new" className="p-2 text-[color:var(--c-6e6e73)] hover:text-[color:var(--c-1d1d1f)]">

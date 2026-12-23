@@ -1,267 +1,324 @@
-import { useState, useEffect } from "react";
-import { useLocation } from "wouter";
-import { 
-  useListInstrumentsPage, 
-  useGetInstrumentSummary,
-  getListInstrumentsPageQueryKey,
-  type ListInstrumentsPageParams,
-} from "@workspace/api-client-react";
-import { keepPreviousData } from "@tanstack/react-query";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Plus, Loader2, Download, Printer, ChevronLeft, ChevronRight } from "lucide-react";
-import { ListInstrumentsStatus } from "@workspace/api-client-react";
-import { MuddatBelgisi, MuddatLegendasi, MuddatSana, muddatChizigi } from "@/components/muddat-belgisi";
+import { useLocation, Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import {
+  AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, ChevronRight, ClipboardList,
+  Loader2, Plus, Printer, Ruler, Table2,
+} from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import type { Instrument } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth";
-import { SexSelect } from "@/lib/sexlar";
+import { apiJson, type EtalonSummary } from "@/lib/etalonlar";
+import { jadvalHavolasi, type PanelMalumot } from "@/lib/asboblar";
+import { MUDDAT_RANGLARI } from "@/lib/muddat";
+import { DIAGRAMMA_RANGLARI, DIAGRAMMA_TOOLTIP, useCssRanglar } from "@/lib/theme";
+import { formatDateUz } from "@/lib/utils";
+import { MuddatBelgisi, muddatChizigi } from "@/components/muddat-belgisi";
 
-// Bir sahifada ko'rsatiladigan asboblar soni.
-const SAHIFA = 50;
+const OY_NOMLARI = [
+  "yanvar", "fevral", "mart", "aprel", "may", "iyun",
+  "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr",
+];
 
+const HOLAT_RANGLARI = {
+  otgan: MUDDAT_RANGLARI.overdue.toq,
+  yaqin: MUDDAT_RANGLARI.due_soon.toq,
+  soz: MUDDAT_RANGLARI.active.toq,
+} as const;
+
+const TUGMA_OQ =
+  "flex items-center gap-2 px-4 py-2 bg-[color:var(--surface)] border border-[color:var(--c-e5e5ea)] rounded-lg text-sm font-medium text-[color:var(--c-1d1d1f)] hover:bg-[color:var(--c-f5f5f7)] transition-colors";
+
+// Bosh panel: shu oy poverkaga chiqadigan asboblar, sexlar kesimi va bugungi ishlar.
+// Asboblarning to'liq ro'yxati /asboblar sahifasida.
 export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { isAdmin } = useAuth();
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<ListInstrumentsStatus | "all">("all");
-  const [sexFilter, setSexFilter] = useState("");
-  const [debouncedSex, setDebouncedSex] = useState("");
-  
-  // Debounce search
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedSearch(search);
-      setDebouncedSex(sexFilter);
-    }, 500);
-    return () => clearTimeout(handler);
-  }, [search, sexFilter]);
+  const rang = useCssRanglar(DIAGRAMMA_RANGLARI);
+  const holatRang = useCssRanglar(HOLAT_RANGLARI);
 
-  const [page, setPage] = useState(0);
-  // Filtr o'zgarsa birinchi sahifaga qaytamiz.
-  useEffect(() => {
-    setPage(0);
-  }, [debouncedSearch, debouncedSex, statusFilter]);
-
-  const { data: summary, isLoading: isSummaryLoading } = useGetInstrumentSummary();
-  const pageParams: ListInstrumentsPageParams = {
-    search: debouncedSearch || undefined,
-    status: statusFilter === "all" ? undefined : statusFilter,
-    sex: debouncedSex || undefined,
-    limit: SAHIFA,
-    offset: page * SAHIFA,
-  };
-  const { data: pageData, isLoading: isInstrumentsLoading, isFetching } = useListInstrumentsPage(pageParams, {
-    query: { queryKey: getListInstrumentsPageQueryKey(pageParams), placeholderData: keepPreviousData },
+  const { data: p, isLoading, isError } = useQuery({
+    // "/api/instruments" bilan boshlanadi: asbob o'zgarganda refreshInstruments buni ham yangilaydi.
+    queryKey: ["/api/instruments/panel"],
+    queryFn: () => apiJson<PanelMalumot>("/api/instruments/panel"),
+    refetchInterval: 5 * 60_000,
   });
-  const instruments = pageData?.items;
-  const total = pageData?.total ?? 0;
-  const pageCount = Math.max(1, Math.ceil(total / SAHIFA));
+  // Layout ham shu kalitlardan foydalanadi, so'rov qayta yuborilmaydi.
+  const { data: reqCount } = useQuery({
+    queryKey: ["requests-count"],
+    queryFn: async () => {
+      const res = await fetch("/api/requests/count");
+      return res.ok ? ((await res.json()) as { yangi: number }) : { yangi: 0 };
+    },
+    enabled: isAdmin,
+    refetchInterval: 60_000,
+  });
+  const { data: etalon } = useQuery({
+    queryKey: ["etalon-summary"],
+    queryFn: () => apiJson<EtalonSummary>("/api/etalonlar/summary"),
+    refetchInterval: 5 * 60_000,
+  });
 
-  // Oxirgi sahifadagi asboblar o'chirilsa, mavjud sahifaga qaytamiz.
-  useEffect(() => {
-    if (pageData && page > 0 && page >= pageCount) setPage(pageCount - 1);
-  }, [pageData, page, pageCount]);
+  if (isLoading) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-[color:var(--c-6e6e73)]" />
+      </div>
+    );
+  }
+  if (isError || !p) {
+    return <p className="text-center text-sm text-[color:var(--c-c0392b)] py-16">Bosh panel ma'lumotini yuklab bo'lmadi. Sahifani yangilang.</p>;
+  }
 
+  const oyNomi = OY_NOMLARI[Number(p.oy.slice(5, 7)) - 1];
+  const yangiSorov = isAdmin ? (reqCount?.yangi ?? 0) : 0;
+  const etalonMuammo = (etalon?.overdue ?? 0) + (etalon?.yaroqsiz ?? 0);
+  const sexDiagramma = p.sexlar.map((s) => ({ sex: s.sex, "O'tgan": s.otgan, Yaqin: s.yaqin, Soz: s.soz }));
+  const ishYoq = p.otgan === 0 && p.hafta === 0 && p.buOyQolgan === 0 && yangiSorov === 0 && etalonMuammo === 0;
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto font-sans">
+    <div className="space-y-6 max-w-7xl mx-auto font-sans">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-[color:var(--c-1d1d1f)]">Boshqaruv paneli</h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-[color:var(--c-1d1d1f)]">Bosh panel</h1>
           <p className="text-[color:var(--c-6e6e73)] mt-1 text-sm">
-            Zavoddagi barcha asboblarning qiyoslov holati.
+            Bugun {formatDateUz(p.bugun)}. Poverka (qiyoslash) holati bir qarashda.
           </p>
         </div>
-        <div className="flex gap-3">
-          <button
-            className="flex items-center gap-2 px-4 py-2 bg-[color:var(--surface)] border border-[color:var(--c-e5e5ea)] rounded-lg text-sm font-medium text-[color:var(--c-1d1d1f)] hover:bg-[color:var(--c-f5f5f7)] transition-colors"
-            data-testid="button-print-report"
-            onClick={() => setLocation("/print")}
-          >
+        <div className="flex flex-wrap gap-3">
+          <Link href="/asboblar" className={TUGMA_OQ} data-testid="link-asboblar">
+            <Table2 className="w-4 h-4 text-[color:var(--c-6e6e73)]" />
+            Asboblar jadvali
+          </Link>
+          <button className={TUGMA_OQ} onClick={() => setLocation("/print")} data-testid="button-print-report">
             <Printer className="w-4 h-4 text-[color:var(--c-6e6e73)]" />
             Hisobot
           </button>
-          <button
-            className="flex items-center gap-2 px-4 py-2 bg-[color:var(--surface)] border border-[color:var(--c-e5e5ea)] rounded-lg text-sm font-medium text-[color:var(--c-1d1d1f)] hover:bg-[color:var(--c-f5f5f7)] transition-colors"
-            data-testid="button-export-excel"
-            onClick={() => {
-              const params = new URLSearchParams();
-              if (debouncedSearch) params.set("search", debouncedSearch);
-              if (statusFilter !== "all") params.set("status", statusFilter);
-              if (debouncedSex) params.set("sex", debouncedSex);
-              const query = params.toString();
-              window.open(`/api/instruments/export${query ? "?" + query : ""}`, "_blank");
-            }}
-          >
-            <Download className="w-4 h-4 text-[color:var(--c-6e6e73)]" />
-            Excel
-          </button>
           {isAdmin && (
-          <button 
-            onClick={() => setLocation("/instruments/new")} 
-            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[color:var(--c-0071e3)] to-[color:var(--c-2563eb)] text-white rounded-lg text-sm font-medium hover:opacity-90 transition-opacity shadow-sm" 
-            data-testid="button-add-instrument"
-          >
-            <Plus className="w-4 h-4" />
-            Yangi qo'shish
-          </button>
-          )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div className="bg-gradient-to-br from-[color:var(--c-eff6ff)] to-[color:var(--c-dbeafe)] rounded-xl p-5 shadow-sm relative overflow-hidden border border-[color:var(--c-bfdbfe)]">
-          <div className="absolute top-0 left-0 w-full h-[3px] bg-[color:var(--c-2563eb)]" />
-          <h3 className="text-sm text-[color:var(--c-1e40af)]/80 font-medium mb-2">Jami asboblar</h3>
-          {isSummaryLoading ? <Loader2 className="w-5 h-5 animate-spin text-[color:var(--c-1e40af)]" /> : (
-            <div className="text-3xl font-semibold text-[color:var(--c-1e40af)]">{summary?.total || 0}</div>
-          )}
-        </div>
-        <div className="bg-gradient-to-br from-[color:var(--c-ecfdf5)] to-[color:var(--c-d1fae5)] rounded-xl p-5 shadow-sm relative overflow-hidden border border-[color:var(--c-a7f3d0)]">
-          <div className="absolute top-0 left-0 w-full h-[3px] bg-[color:var(--c-16a34a)]" />
-          <h3 className="text-sm text-[color:var(--c-15803d)]/80 font-medium mb-2">Soz</h3>
-          {isSummaryLoading ? <Loader2 className="w-5 h-5 animate-spin text-[color:var(--c-15803d)]" /> : (
-            <div className="text-3xl font-semibold text-[color:var(--c-15803d)]">{summary?.active || 0}</div>
-          )}
-        </div>
-        <div className="bg-gradient-to-br from-[color:var(--c-fffbeb)] to-[color:var(--c-fef3c7)] rounded-xl p-5 shadow-sm relative overflow-hidden border border-[color:var(--c-fde68a)]">
-          <div className="absolute top-0 left-0 w-full h-[3px] bg-[color:var(--c-d97706)]" />
-          <h3 className="text-sm text-[color:var(--c-b45309)]/80 font-medium mb-2">Yaqinlashmoqda</h3>
-          {isSummaryLoading ? <Loader2 className="w-5 h-5 animate-spin text-[color:var(--c-b45309)]" /> : (
-            <div className="text-3xl font-semibold text-[color:var(--c-b45309)]">{summary?.dueSoon || 0}</div>
-          )}
-        </div>
-        <div className="bg-gradient-to-br from-[color:var(--c-fff1f2)] to-[color:var(--c-fee2e2)] rounded-xl p-5 shadow-sm relative overflow-hidden border border-[color:var(--c-fecaca)]">
-          <div className="absolute top-0 left-0 w-full h-[3px] bg-[color:var(--c-dc2626)]" />
-          <h3 className="text-sm text-[color:var(--c-b91c1c)]/80 font-medium mb-2">Muddati o'tgan</h3>
-          {isSummaryLoading ? <Loader2 className="w-5 h-5 animate-spin text-[color:var(--c-b91c1c)]" /> : (
-            <div className="text-3xl font-semibold text-[color:var(--c-b91c1c)]">{summary?.overdue || 0}</div>
-          )}
-        </div>
-      </div>
-
-      <div className="flex flex-col lg:flex-row gap-4 items-center justify-between bg-[color:var(--c-f0f7ff)] p-5 rounded-xl shadow-sm border border-[color:var(--c-e0e7ff)]">
-        <div className="relative w-full lg:w-96 flex-shrink-0">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[color:var(--c-6e6e73)]" />
-          <input 
-            type="text"
-            placeholder="Nomi yoki zavod raqami bo'yicha izlash..." 
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-[color:var(--c-f5f5f7)] text-[color:var(--c-1d1d1f)] text-sm rounded-lg border-none focus:ring-2 focus:ring-[color:var(--c-0071e3)] focus:bg-[color:var(--surface)] outline-none transition-all"
-          />
-        </div>
-        <div className="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
-          <div className="w-full sm:w-48">
-            <SexSelect
-              value={sexFilter}
-              onChange={setSexFilter}
-              placeholder="Barcha sexlar"
-              aria-label="Sex bo'yicha saralash"
-              className="w-full px-4 py-2 bg-[color:var(--c-f5f5f7)] text-[color:var(--c-1d1d1f)] text-sm rounded-lg border-none focus:ring-2 focus:ring-[color:var(--c-0071e3)] focus:bg-[color:var(--surface)] outline-none transition-all"
-            />
-          </div>
-          <div className="w-full sm:w-48">
-            <Select 
-              value={statusFilter} 
-              onValueChange={(val: any) => setStatusFilter(val)}
+            <button
+              onClick={() => setLocation("/instruments/new")}
+              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[color:var(--c-0071e3)] to-[color:var(--c-2563eb)] text-white rounded-lg text-sm font-medium hover:opacity-90 transition-opacity shadow-sm"
+              data-testid="button-add-instrument"
             >
-              <SelectTrigger className="bg-[color:var(--c-f5f5f7)] border-none text-[color:var(--c-1d1d1f)] rounded-lg h-9 focus:ring-2 focus:ring-[color:var(--c-0071e3)]">
-                <SelectValue placeholder="Holati bo'yicha filter" />
-              </SelectTrigger>
-              <SelectContent className="bg-[color:var(--surface)] border-[color:var(--c-e5e5ea)] rounded-xl shadow-lg">
-                <SelectItem value="all">Barchasi</SelectItem>
-                <SelectItem value="active">Soz (Active)</SelectItem>
-                <SelectItem value="due_soon">Yaqinlashmoqda</SelectItem>
-                <SelectItem value="overdue">Muddati o'tgan</SelectItem>
-                <SelectItem value="konservatsiya">Konservatsiyada</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+              <Plus className="w-4 h-4" />
+              Yangi qo'shish
+            </button>
+          )}
         </div>
       </div>
 
-      <MuddatLegendasi className="-mb-4 px-1" />
+      {/* Asosiy raqamlar: har biri jadvalni tegishli filtr bilan ochadi */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Korsatkich
+          href={jadvalHavolasi({ dan: `${p.oy}-01`, gacha: p.oyOxiri })}
+          sarlavha={`Shu oy poverkaga (${oyNomi})`}
+          qiymat={p.buOy}
+          izoh={`Oy oxirigacha yana ${p.buOyQolgan} ta, keyingi oy ${p.keyingiOy} ta`}
+          rang="--c-0071e3"
+          testId="kpi-bu-oy"
+        />
+        <Korsatkich
+          href={jadvalHavolasi({ status: "overdue" })}
+          sarlavha="Muddati o'tgan"
+          qiymat={p.otgan}
+          izoh={p.otgan > 0 ? "Poverkaga yuborish yoki konservatsiyaga o'tkazish kerak" : "Muddati o'tgan asbob yo'q"}
+          rang={MUDDAT_RANGLARI.overdue.toq}
+          testId="kpi-otgan"
+        />
+        <Korsatkich
+          href={jadvalHavolasi({ status: "due_soon" })}
+          sarlavha={`${p.yaqinKun} kun ichida`}
+          qiymat={p.yaqin}
+          izoh={`Shu hafta (7 kun ichida): ${p.hafta} ta`}
+          rang={MUDDAT_RANGLARI.due_soon.toq}
+          testId="kpi-yaqin"
+        />
+        <Korsatkich
+          href="/asboblar"
+          sarlavha="Jami asboblar"
+          qiymat={p.jami}
+          izoh={`Joyida ${p.soz} ta, konservatsiyada ${p.konservatsiya} ta`}
+          rang={MUDDAT_RANGLARI.active.toq}
+          testId="kpi-jami"
+        />
+      </div>
 
-      <div className={`bg-[color:var(--surface)] rounded-xl shadow-sm overflow-hidden transition-opacity ${isFetching && !isInstrumentsLoading ? "opacity-60" : ""}`}>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="text-xs font-semibold text-[color:var(--c-3730a3)] uppercase tracking-wider bg-[color:var(--c-eef2ff)]">
-              <tr>
-                <th className="px-6 py-4 font-semibold">Nomi</th>
-                <th className="px-6 py-4 font-semibold">Zavod Raqami</th>
-                <th className="px-6 py-4 font-semibold">Sex</th>
-                <th className="px-6 py-4 font-semibold">Keyingi Qiyoslov</th>
-                <th className="px-6 py-4 font-semibold text-right">Holat</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[color:var(--c-e5e5ea)]">
-              {isInstrumentsLoading ? (
-                <tr>
-                  <td colSpan={5} className="h-32 text-center">
-                    <Loader2 className="w-6 h-6 animate-spin mx-auto text-[color:var(--c-6e6e73)]" />
-                  </td>
-                </tr>
-              ) : instruments?.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="h-32 text-center text-[color:var(--c-6e6e73)]">
-                    Ma'lumot topilmadi
-                  </td>
-                </tr>
-              ) : (
-                instruments?.map((inst) => (
-                  <tr 
-                    key={inst.id}
-                    className="hover:bg-[color:var(--c-f5f5f7)] transition-colors cursor-pointer group"
-                    onClick={() => setLocation(`/instruments/${inst.id}`)}
-                  >
-                    <td className="px-6 py-4 font-medium text-[color:var(--c-1d1d1f)]" style={muddatChizigi(inst.status)}>{inst.nomi}</td>
-                    <td className="px-6 py-4 text-[color:var(--c-6e6e73)] font-mono text-xs">{inst.zavodRaqami}</td>
-                    <td className="px-6 py-4 text-[color:var(--c-1d1d1f)]">{inst.sex}</td>
-                    <td className="px-6 py-4 text-[color:var(--c-1d1d1f)]"><MuddatSana sana={inst.keyingiQiyoslov} status={inst.status} /></td>
-                    <td className="px-6 py-4 text-right">
-                      <MuddatBelgisi status={inst.status} qolganKun={inst.qolganKun} />
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-        {total > 0 && (
-          <div className="flex items-center justify-between gap-4 px-6 py-3 border-t border-[color:var(--c-e5e5ea)] text-sm text-[color:var(--c-6e6e73)]">
-            <span data-testid="text-page-range">
-              {page * SAHIFA + 1}–{Math.min((page + 1) * SAHIFA, total)} / {total} ta asbob
-            </span>
-            {pageCount > 1 && (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  disabled={page === 0}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[color:var(--c-e5e5ea)] bg-[color:var(--surface)] text-[color:var(--c-1d1d1f)] hover:bg-[color:var(--c-f5f5f7)] disabled:opacity-40 disabled:cursor-not-allowed"
-                  data-testid="button-page-prev"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  Oldingi
-                </button>
-                <span className="tabular-nums">{page + 1} / {pageCount}</span>
-                <button
-                  type="button"
-                  onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
-                  disabled={page >= pageCount - 1}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[color:var(--c-e5e5ea)] bg-[color:var(--surface)] text-[color:var(--c-1d1d1f)] hover:bg-[color:var(--c-f5f5f7)] disabled:opacity-40 disabled:cursor-not-allowed"
-                  data-testid="button-page-next"
-                >
-                  Keyingi
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            )}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        {/* Bugun nima qilish kerak */}
+        <section className="lg:col-span-2 bg-[color:var(--surface)] rounded-xl shadow-sm border border-[color:var(--c-e5e5ea)] overflow-hidden">
+          <div className="px-5 py-4 border-b border-[color:var(--c-f5f5f7)] flex items-center gap-2">
+            <ClipboardList className="w-4 h-4 text-[color:var(--c-0071e3)]" />
+            <h2 className="text-sm font-semibold text-[color:var(--c-1d1d1f)]">Bugun nima qilish kerak</h2>
           </div>
-        )}
+          <ul className="divide-y divide-[color:var(--c-f5f5f7)]" data-testid="bugungi-ishlar">
+            {p.otgan > 0 && (
+              <IshQatori
+                href={jadvalHavolasi({ status: "overdue" })}
+                belgi={<AlertTriangle className="w-4 h-4" style={{ color: `var(${MUDDAT_RANGLARI.overdue.toq})` }} />}
+                matn={`${p.otgan} ta asbobning muddati o'tgan`}
+                izoh="Eng eskilaridan boshlab poverkaga yuboring"
+                asboblar={p.otganlar}
+              />
+            )}
+            {p.hafta > 0 && (
+              <IshQatori
+                href={jadvalHavolasi({ dan: p.bugun, gacha: p.haftaOxiri })}
+                belgi={<CalendarClock className="w-4 h-4" style={{ color: `var(${MUDDAT_RANGLARI.due_soon.toq})` }} />}
+                matn={`${p.hafta} ta asbobning muddati 7 kun ichida tugaydi`}
+                izoh={`${formatDateUz(p.haftaOxiri)} gacha`}
+                asboblar={p.haftadagilar}
+              />
+            )}
+            {p.buOyQolgan > p.hafta && (
+              <IshQatori
+                href={jadvalHavolasi({ dan: p.bugun, gacha: p.oyOxiri })}
+                belgi={<CalendarDays className="w-4 h-4 text-[color:var(--c-0071e3)]" />}
+                matn={`Oy oxirigacha ${p.buOyQolgan} ta asbob poverkaga chiqadi`}
+                izoh="Yuborish ro'yxatini oldindan tayyorlash mumkin"
+              />
+            )}
+            {yangiSorov > 0 && (
+              <IshQatori
+                href="/requests"
+                belgi={<ClipboardList className="w-4 h-4 text-[color:var(--c-0071e3)]" />}
+                matn={`${yangiSorov} ta yangi so'rov ko'rib chiqilmagan`}
+                izoh="Sexlardan kelgan so'rovlar"
+              />
+            )}
+            {etalonMuammo > 0 && (
+              <IshQatori
+                href="/etalonlar"
+                belgi={<Ruler className="w-4 h-4" style={{ color: `var(${MUDDAT_RANGLARI.overdue.toq})` }} />}
+                matn={`${etalonMuammo} ta etalon muddati o'tgan yoki yaroqsiz`}
+                izoh="Bunday etalon bilan qiyoslash natijasi kuzatuvchan bo'lmaydi"
+              />
+            )}
+            {ishYoq && (
+              <li className="flex items-center gap-2 px-5 py-8 text-sm text-[color:var(--c-6e6e73)] justify-center">
+                <CheckCircle2 className="w-4 h-4" style={{ color: `var(${MUDDAT_RANGLARI.active.toq})` }} />
+                Bugun shoshilinch ish yo'q
+              </li>
+            )}
+          </ul>
+        </section>
+
+        {/* Sexlar kesimi */}
+        <section className="lg:col-span-3 bg-[color:var(--surface)] rounded-xl shadow-sm border border-[color:var(--c-e5e5ea)] p-5">
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <h2 className="text-sm font-semibold text-[color:var(--c-1d1d1f)]">Sexlar kesimida</h2>
+            <Link href="/workshops" className="text-xs text-[color:var(--c-0071e3)] hover:underline">Sexlar sahifasi</Link>
+          </div>
+          <p className="text-xs text-[color:var(--c-6e6e73)] mb-4">Ustunni bosing: shu sex asboblari jadvalda ochiladi.</p>
+          {sexDiagramma.length === 0 ? (
+            <p className="text-center text-sm text-[color:var(--c-6e6e73)] py-12">Hali asboblar qo'shilmagan</p>
+          ) : (
+            <>
+              <ResponsiveContainer width="100%" height={Math.max(180, sexDiagramma.length * 52)}>
+                <BarChart data={sexDiagramma} layout="vertical" barSize={18} margin={{ left: 8, right: 16 }}>
+                  <XAxis type="number" tick={{ fontSize: 10, fill: rang.matn }} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <YAxis type="category" dataKey="sex" width={150} tick={{ fontSize: 11, fill: rang.matn }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={DIAGRAMMA_TOOLTIP} cursor={{ fill: rang.fon }} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Bar dataKey="O'tgan" stackId="holat" fill={holatRang.otgan} className="cursor-pointer" onClick={(d: any) => sexniOch(d)} />
+                  <Bar dataKey="Yaqin" stackId="holat" fill={holatRang.yaqin} className="cursor-pointer" onClick={(d: any) => sexniOch(d)} />
+                  <Bar dataKey="Soz" stackId="holat" fill={holatRang.soz} className="cursor-pointer" onClick={(d: any) => sexniOch(d)} />
+                </BarChart>
+              </ResponsiveContainer>
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead className="text-[color:var(--c-6e6e73)]">
+                    <tr className="text-left">
+                      <th className="py-1.5 pr-3 font-medium">Sex</th>
+                      <th className="py-1.5 px-2 font-medium text-right">Jami</th>
+                      <th className="py-1.5 px-2 font-medium text-right">Shu oy</th>
+                      <th className="py-1.5 px-2 font-medium text-right">O'tgan</th>
+                      <th className="py-1.5 pl-2 font-medium text-right">{p.yaqinKun} kun ichida</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[color:var(--c-f5f5f7)]">
+                    {p.sexlar.map((s) => (
+                      <tr key={s.sex}>
+                        <td className="py-1.5 pr-3">
+                          <Link href={jadvalHavolasi({ sex: s.sex })} className="text-[color:var(--c-1d1d1f)] hover:underline">{s.sex}</Link>
+                        </td>
+                        <td className="py-1.5 px-2 text-right tabular-nums text-[color:var(--c-1d1d1f)]">{s.jami}</td>
+                        <td className="py-1.5 px-2 text-right tabular-nums text-[color:var(--c-1d1d1f)]">{s.buOy}</td>
+                        <td
+                          className="py-1.5 px-2 text-right tabular-nums font-semibold text-[color:var(--c-1d1d1f)]"
+                          style={s.otgan > 0 ? { color: `var(${MUDDAT_RANGLARI.overdue.matn})` } : undefined}
+                        >
+                          {s.otgan}
+                        </td>
+                        <td
+                          className="py-1.5 pl-2 text-right tabular-nums text-[color:var(--c-1d1d1f)]"
+                          style={s.yaqin > 0 ? { color: `var(${MUDDAT_RANGLARI.due_soon.matn})` } : undefined}
+                        >
+                          {s.yaqin}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </section>
       </div>
     </div>
+  );
+
+  function sexniOch(d: any) {
+    const sex = d?.payload?.sex ?? d?.sex;
+    if (typeof sex === "string") setLocation(jadvalHavolasi({ sex }));
+  }
+}
+
+function Korsatkich({
+  href, sarlavha, qiymat, izoh, rang, testId,
+}: { href: string; sarlavha: string; qiymat: number; izoh: string; rang: string; testId: string }) {
+  return (
+    <Link
+      href={href}
+      className="group block bg-[color:var(--surface)] rounded-xl p-5 shadow-sm border border-[color:var(--c-e5e5ea)] relative overflow-hidden hover:shadow-md transition-shadow"
+      data-testid={testId}
+    >
+      <div className="absolute top-0 left-0 w-full h-[3px]" style={{ background: `var(${rang})` }} />
+      <h3 className="text-sm text-[color:var(--c-6e6e73)] font-medium mb-2 flex items-center justify-between">
+        {sarlavha}
+        <ChevronRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+      </h3>
+      <div className="text-3xl font-semibold tabular-nums text-[color:var(--c-1d1d1f)]">{qiymat}</div>
+      <p className="text-xs text-[color:var(--c-6e6e73)] mt-1">{izoh}</p>
+    </Link>
+  );
+}
+
+function IshQatori({
+  href, belgi, matn, izoh, asboblar,
+}: { href: string; belgi: React.ReactNode; matn: string; izoh: string; asboblar?: Instrument[] }) {
+  return (
+    <li className="px-5 py-3">
+      <Link href={href} className="group flex items-start gap-3">
+        <span className="mt-0.5 shrink-0">{belgi}</span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-sm font-medium text-[color:var(--c-1d1d1f)] group-hover:underline">{matn}</span>
+          <span className="block text-xs text-[color:var(--c-6e6e73)]">{izoh}</span>
+        </span>
+        <ChevronRight className="w-4 h-4 mt-0.5 text-[color:var(--c-6e6e73)]" />
+      </Link>
+      {asboblar && asboblar.length > 0 && (
+        <ul className="mt-2 ml-7 space-y-1">
+          {asboblar.map((a) => (
+            <li key={a.id} className="pl-2" style={muddatChizigi(a.status)}>
+              <Link href={`/instruments/${a.id}`} className="flex items-center justify-between gap-2 text-xs hover:underline">
+                <span className="truncate text-[color:var(--c-1d1d1f)]">
+                  {a.nomi} <span className="text-[color:var(--c-6e6e73)] font-mono">{a.zavodRaqami}</span>
+                </span>
+                <MuddatBelgisi status={a.status} qolganKun={a.qolganKun} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
   );
 }

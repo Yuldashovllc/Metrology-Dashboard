@@ -12,8 +12,8 @@ import {
   HOLAT_KONSERVATSIYADA,
 } from "@workspace/db";
 import { getUser } from "../lib/auth";
-import { APP_TIMEZONE, computeStatus, todayInTz } from "../lib/status";
-import { filtrSharti, holatSanoqlari, TARTIB } from "../lib/instrument-query";
+import { APP_TIMEZONE, DUE_SOON_DAYS, computeStatus, todayInTz } from "../lib/status";
+import { addDays, filtrSharti, holatSanoqlari, qoshimchaFiltr, tartibIfoda, TARTIB } from "../lib/instrument-query";
 import { findDuplicate, takrorQulfi } from "../lib/takror";
 import { addSheet, workbookBuffer } from "../lib/excel";
 import {
@@ -111,12 +111,19 @@ router.get("/instruments/export", async (req, res): Promise<void> => {
     res.status(400).json({ error: query.error.message });
     return;
   }
+  // Asboblar jadvalidagi qo'shimcha filtrlar (sana oralig'i, asbob holati, tartib):
+  // Excel fayl ekrandagi ro'yxat bilan bir xil bo'ladi.
+  const qosh = qoshimchaFiltr(req.query as Record<string, unknown>);
+  if ("error" in qosh) {
+    res.status(400).json({ error: qosh.error });
+    return;
+  }
 
   const rows = await db
     .select()
     .from(instrumentsTable)
-    .where(filtrSharti(query.data))
-    .orderBy(...TARTIB);
+    .where(filtrSharti({ ...query.data, ...qosh.filtr }))
+    .orderBy(...tartibIfoda(qosh.tartib));
   const filtered = rows.map(formatInstrument);
 
   const statusLabel = (s: string) => {
@@ -210,6 +217,79 @@ router.get("/instruments/workshops", async (_req, res): Promise<void> => {
 router.get("/instruments/summary", async (_req, res): Promise<void> => {
   const [counts] = await db.select(holatSanoqlari()).from(instrumentsTable).where(filtrSharti({}));
   res.json(counts);
+});
+
+// Bosh panel uchun hamma raqamlar bitta so'rovda: shu oy poverkaga chiqadiganlar,
+// sexlar kesimi va "bugun nima qilish kerak" ro'yxati. Konservatsiyadagi asbob
+// davriy qiyoslanmaydi, shuning uchun oylik va haftalik sanoqlarga kirmaydi.
+router.get("/instruments/panel", async (_req, res): Promise<void> => {
+  const bugun = todayInTz();
+  const oy = bugun.slice(0, 7);
+  const oyBoshi = `${oy}-01`;
+  const keyingiOyBoshi = `${oyQosh(oy, 1)}-01`;
+  const undanKeyingi = `${oyQosh(oy, 2)}-01`;
+  const hafta = addDays(bugun, 7);
+  const k = instrumentsTable.keyingiQiyoslov;
+  const h = instrumentsTable.holat;
+  const ishda = sql`${h} <> ${HOLAT_KONSERVATSIYADA}`;
+  const oraliq = (dan: string, gacha: string) =>
+    sql<number>`(count(*) filter (where ${ishda} and ${k} >= ${dan}::date and ${k} < ${gacha}::date))::int`;
+  const sanoqlar = {
+    ...holatSanoqlari(bugun),
+    konservatsiya: sql<number>`(count(*) filter (where ${h} = ${HOLAT_KONSERVATSIYADA}))::int`,
+    buOy: oraliq(oyBoshi, keyingiOyBoshi),
+    buOyQolgan: oraliq(bugun, keyingiOyBoshi),
+    keyingiOy: oraliq(keyingiOyBoshi, undanKeyingi),
+    hafta: sql<number>`(count(*) filter (where ${ishda} and ${k} >= ${bugun}::date and ${k} <= ${hafta}::date))::int`,
+  };
+  const asos = filtrSharti({}, bugun);
+
+  const [[jami], sexKesimi, rasmiylar, otganlar, haftadagilar] = await Promise.all([
+    db.select(sanoqlar).from(instrumentsTable).where(asos),
+    db.select({ sex: instrumentsTable.sex, ...sanoqlar }).from(instrumentsTable).where(asos).groupBy(instrumentsTable.sex),
+    db.select().from(workshopsTable).orderBy(workshopsTable.sortOrder),
+    db.select().from(instrumentsTable).where(filtrSharti({ status: "overdue" }, bugun)).orderBy(...TARTIB).limit(5),
+    db
+      .select()
+      .from(instrumentsTable)
+      .where(and(asos, ishda, sql`${k} >= ${bugun}::date`, sql`${k} <= ${hafta}::date`))
+      .orderBy(...TARTIB)
+      .limit(5),
+  ]);
+
+  const tartib = new Map(rasmiylar.map((w, i) => [w.name, i]));
+  const sexlar = sexKesimi
+    .filter((s) => s.total > 0)
+    .sort((a, b) => (tartib.get(a.sex) ?? 999) - (tartib.get(b.sex) ?? 999) || a.sex.localeCompare(b.sex))
+    .map((s) => ({
+      sex: s.sex,
+      jami: s.total,
+      soz: s.active,
+      yaqin: s.dueSoon,
+      otgan: s.overdue,
+      konservatsiya: s.konservatsiya,
+      buOy: s.buOy,
+    }));
+
+  res.json({
+    bugun,
+    oy,
+    oyOxiri: addDays(keyingiOyBoshi, -1),
+    haftaOxiri: hafta,
+    yaqinKun: DUE_SOON_DAYS,
+    jami: jami.total,
+    soz: jami.active,
+    yaqin: jami.dueSoon,
+    otgan: jami.overdue,
+    konservatsiya: jami.konservatsiya,
+    buOy: jami.buOy,
+    buOyQolgan: jami.buOyQolgan,
+    keyingiOy: jami.keyingiOy,
+    hafta: jami.hafta,
+    sexlar,
+    otganlar: otganlar.map(formatInstrument),
+    haftadagilar: haftadagilar.map(formatInstrument),
+  });
 });
 
 // "YYYY-MM" oyiga n oy qo'shish.
@@ -316,10 +396,15 @@ router.get("/instruments/page", async (req, res): Promise<void> => {
     res.status(400).json({ error: query.success ? "limit va offset butun son bo'lishi kerak." : query.error.message });
     return;
   }
+  const qosh = qoshimchaFiltr(req.query as Record<string, unknown>);
+  if ("error" in qosh) {
+    res.status(400).json({ error: qosh.error });
+    return;
+  }
   const { limit, offset, ...filtr } = query.data;
-  const shart = filtrSharti(filtr);
+  const shart = filtrSharti({ ...filtr, ...qosh.filtr });
   const [rows, [{ total }]] = await Promise.all([
-    db.select().from(instrumentsTable).where(shart).orderBy(...TARTIB).limit(limit).offset(offset),
+    db.select().from(instrumentsTable).where(shart).orderBy(...tartibIfoda(qosh.tartib)).limit(limit).offset(offset),
     db.select({ total: sql<number>`count(*)::int` }).from(instrumentsTable).where(shart),
   ]);
   res.json({ items: rows.map(formatInstrument), total, limit, offset });
