@@ -8,6 +8,10 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 
 import { formatDateUz } from "@/lib/utils";
 import { ESKI_NOM, useSexlar } from "@/lib/sexlar";
 import { DIAGRAMMA_RANGLARI, DIAGRAMMA_TOOLTIP, useCssRanglar } from "@/lib/theme";
+import { MUDDAT_RANGLARI, kunMatni } from "@/lib/muddat";
+import { MuddatBelgisi, MuddatSana, muddatChizigi } from "@/components/muddat-belgisi";
+
+const QIZIL = { rang: MUDDAT_RANGLARI.overdue.toq } as const;
 
 const MONTHS = [
   "Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun",
@@ -49,6 +53,7 @@ function downloadCsv(filename: string, rows: Instrument[]) {
 
 export default function PlanPage() {
   const rang = useCssRanglar(DIAGRAMMA_RANGLARI);
+  const qizil = useCssRanglar(QIZIL);
   const [sex, setSex] = useState("all");
   // Server faqat rejaga kiradigan asboblarni (muddati o'tgan + 12 oy) yuboradi, sex bo'yicha saralangan holda.
   const planParams = sex === "all" ? {} : { sex };
@@ -170,7 +175,7 @@ export default function PlanPage() {
                   {chartData.map((d) => (
                     <Cell
                       key={d.key}
-                      fill={d.key === OVERDUE ? "#DC2626" : d.key === current.key ? rang.asosiy : rang.och}
+                      fill={d.key === OVERDUE ? qizil.rang : d.key === current.key ? rang.asosiy : rang.och}
                     />
                   ))}
                 </Bar>
@@ -204,20 +209,20 @@ export default function PlanPage() {
                       <th className="px-5 py-3 text-left">Nomi</th>
                       <th className="px-5 py-3 text-left">Sex</th>
                       <th className="px-5 py-3 text-left">Keyingi qiyoslov</th>
-                      <th className="px-5 py-3 text-right">Qolgan kun</th>
+                      <th className="px-5 py-3 text-right">Muddat</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[color:var(--c-f5f5f7)]">
                     {current.items.slice(0, 500).map((inst) => (
                       <tr key={inst.id} className="hover:bg-[color:var(--c-f5f5f7)]">
-                        <td className="px-5 py-2.5 text-[color:var(--c-6e6e73)]">{inst.zavodRaqami}</td>
+                        <td className="px-5 py-2.5 text-[color:var(--c-6e6e73)]" style={muddatChizigi(inst.status)}>{inst.zavodRaqami}</td>
                         <td className="px-5 py-2.5 font-medium text-[color:var(--c-1d1d1f)]">
                           <Link href={`/instruments/${inst.id}`} className="hover:underline">{inst.nomi}</Link>
                         </td>
                         <td className="px-5 py-2.5 text-[color:var(--c-6e6e73)]">{inst.sex}</td>
-                        <td className="px-5 py-2.5">{formatDateUz(inst.keyingiQiyoslov)}</td>
-                        <td className={`px-5 py-2.5 text-right ${inst.qolganKun < 0 ? "text-[color:var(--c-c0392b)]" : "text-[color:var(--c-1d1d1f)]"}`}>
-                          {inst.qolganKun}
+                        <td className="px-5 py-2.5"><MuddatSana sana={inst.keyingiQiyoslov} status={inst.status} /></td>
+                        <td className="px-5 py-2.5 text-right">
+                          <MuddatBelgisi status={inst.status} qolganKun={inst.qolganKun} matn={kunMatni(inst.status, inst.qolganKun)} />
                         </td>
                       </tr>
                     ))}

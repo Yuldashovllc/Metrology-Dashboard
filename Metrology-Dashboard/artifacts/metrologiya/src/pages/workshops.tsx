@@ -5,6 +5,7 @@ import { useListWorkshops } from "@workspace/api-client-react";
 import { Loader2, ChevronRight, Wrench, AlertCircle, ArrowRight } from "lucide-react";
 import { useAuth, readError } from "@/lib/auth";
 import { useSexlar } from "@/lib/sexlar";
+import { muddatRangi } from "@/lib/muddat";
 import { useToast } from "@/hooks/use-toast";
 
 // Ro'yxatda yo'q eski nomdagi asboblarni rasmiy sexga ko'chirish (faqat admin).
@@ -96,11 +97,8 @@ export default function Workshops() {
             const score = healthScore(w);
             const hasOverdue = w.overdue > 0;
             const hasDueSoon = w.dueSoon > 0;
-            const borderColor = hasOverdue
-              ? "#DC2626"
-              : hasDueSoon
-              ? "#D97706"
-              : "#16A34A";
+            // Kartochka rangi eng xavfli holat bo'yicha (lib/muddat.ts).
+            const borderColor = `var(${muddatRangi(hasOverdue ? "overdue" : hasDueSoon ? "due_soon" : "active").toq})`;
 
             const eski = sexlar.length > 0 && !sexlar.includes(w.sex);
 

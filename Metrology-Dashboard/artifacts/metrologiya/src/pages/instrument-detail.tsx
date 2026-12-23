@@ -32,7 +32,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Save, Archive, Loader2, Info, History, ArrowRight, QrCode, ClipboardList, RotateCcw, User } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { InstrumentStatus } from "@workspace/api-client-react";
+import { MuddatBelgisi } from "@/components/muddat-belgisi";
 import { useAuth } from "@/lib/auth";
 import { SexSelect } from "@/lib/sexlar";
 import { AsbobQiyoslash, TarixEtalonlari, useAsbobEtalonlari } from "@/components/asbob-qiyoslash";
@@ -150,20 +150,6 @@ export default function InstrumentDetail() {
   const arxivda = instrument.holat === "hisobdan_chiqarilgan";
   const canEdit = isAdmin && !arxivda;
 
-  const getStatusBadge = (status: InstrumentStatus, qolganKun: number) => {
-    switch (status) {
-      case 'active':
-        return <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[color:var(--c-d1fadf)] text-[color:var(--c-1a7f37)]">Soz ({qolganKun} kun qoldi)</span>;
-      case 'due_soon':
-        return <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[color:var(--c-fef3c7)] text-[color:var(--c-b45309)]">Yaqinlashmoqda ({qolganKun} kun qoldi)</span>;
-      case 'overdue':
-        return <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[color:var(--c-fee2e2)] text-[color:var(--c-c0392b)]">Muddati o'tgan ({Math.abs(qolganKun)} kun)</span>;
-      case 'konservatsiya':
-        return <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[color:var(--c-f5f5f7)] text-[color:var(--c-6e6e73)]">Konservatsiyada</span>;
-      default:
-        return <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[color:var(--c-f5f5f7)] text-[color:var(--c-6e6e73)]">{status}</span>;
-    }
-  };
 
   return (
     <div className="max-w-2xl mx-auto space-y-8 font-sans">
@@ -181,7 +167,7 @@ export default function InstrumentDetail() {
           </div>
         </div>
         <div className="flex items-center gap-3">
-          {getStatusBadge(instrument.status, instrument.qolganKun)}
+          <MuddatBelgisi status={instrument.status} qolganKun={instrument.qolganKun} className="py-1" />
           {instrument.holat === "tamirda" && (
             <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[color:var(--c-fef3c7)] text-[color:var(--c-b45309)]">{HOLAT_NOMI.tamirda}</span>
           )}

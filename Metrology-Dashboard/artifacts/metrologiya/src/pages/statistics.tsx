@@ -1,23 +1,28 @@
 import { useMemo } from "react";
 import { useGetInstrumentStatistics, useListWorkshops } from "@workspace/api-client-react";
-import { Loader2, TrendingUp, AlertCircle, Clock, CheckCircle2 } from "lucide-react";
+import { Loader2, TrendingUp, AlertCircle, CheckCircle2 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend,
 } from "recharts";
 import { DIAGRAMMA_RANGLARI, DIAGRAMMA_TOOLTIP, useCssRanglar } from "@/lib/theme";
+import { MUDDAT_RANGLARI } from "@/lib/muddat";
+import { MuddatBelgisi, MuddatSana, muddatChizigi } from "@/components/muddat-belgisi";
 
-const STATUS_COLORS = {
-  active: "#16A34A",
-  due_soon: "#D97706",
-  overdue: "#DC2626",
-  konservatsiya: "#9CA3AF",
-};
+// Holat ranglari lib/muddat.ts dan: diagramma ham ro'yxatlardagi belgilar bilan bir xil.
+const HOLAT_RANGLARI = {
+  active: MUDDAT_RANGLARI.active.toq,
+  due_soon: MUDDAT_RANGLARI.due_soon.toq,
+  overdue: MUDDAT_RANGLARI.overdue.toq,
+  konservatsiya: "--c-6e6e73",
+} as const;
 
 const MONTH_NAMES = ["Yan", "Fev", "Mar", "Apr", "May", "Iyn", "Iyl", "Avg", "Sen", "Okt", "Noy", "Dek"];
 
 export default function Statistics() {
   const rang = useCssRanglar(DIAGRAMMA_RANGLARI);
+  // SVG atributiga var(...) yozib bo'lmaydi, shuning uchun hozirgi qiymat o'qiladi.
+  const STATUS_COLORS = useCssRanglar(HOLAT_RANGLARI);
   // Hisob-kitob serverda: sahifa butun asboblar ro'yxatini yuklamaydi.
   const { data: stats, isLoading: instrLoading } = useGetInstrumentStatistics();
   const { data: workshops, isLoading: wsLoading } = useListWorkshops();
@@ -31,7 +36,7 @@ export default function Statistics() {
       { name: "Muddati o'tgan", value: stats.overdue, color: STATUS_COLORS.overdue },
       { name: "Konservatsiyada", value: stats.konservatsiya, color: STATUS_COLORS.konservatsiya },
     ].filter((d) => d.value > 0);
-  }, [stats]);
+  }, [stats, STATUS_COLORS]);
 
   const workshopBar = useMemo(() => {
     if (!workshops) return [];
@@ -215,25 +220,13 @@ export default function Statistics() {
                 <tbody className="divide-y divide-[color:var(--c-f5f5f7)]">
                   {upcoming.map((inst) => (
                     <tr key={inst.id} className="hover:bg-[color:var(--c-f5f5f7)] transition-colors">
-                      <td className="px-5 py-3 font-medium text-[color:var(--c-1d1d1f)]">{inst.nomi}</td>
+                      <td className="px-5 py-3 font-medium text-[color:var(--c-1d1d1f)]" style={muddatChizigi(inst.status)}>{inst.nomi}</td>
                       <td className="px-5 py-3 text-[color:var(--c-6e6e73)]">{inst.sex}</td>
                       <td className="px-5 py-3 text-[color:var(--c-1d1d1f)]">
-                        {new Date(inst.keyingiQiyoslov).toLocaleDateString("uz-UZ", {
-                          day: "2-digit", month: "2-digit", year: "numeric"
-                        })}
+                        <MuddatSana sana={inst.keyingiQiyoslov} status={inst.status} />
                       </td>
                       <td className="px-5 py-3 text-right">
-                        {inst.status === "overdue" ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-fee2e2)] text-[color:var(--c-c0392b)]">
-                            <Clock className="w-3 h-3" />
-                            {Math.abs(inst.qolganKun)} kun o'tdi
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-[color:var(--c-fef3c7)] text-[color:var(--c-b45309)]">
-                            <Clock className="w-3 h-3" />
-                            {inst.qolganKun} kun qoldi
-                          </span>
-                        )}
+                        <MuddatBelgisi status={inst.status} qolganKun={inst.qolganKun} />
                       </td>
                     </tr>
                   ))}

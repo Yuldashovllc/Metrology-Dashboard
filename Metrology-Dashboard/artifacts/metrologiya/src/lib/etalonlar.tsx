@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import { readError } from "@/lib/auth";
+import { MuddatBelgisi } from "@/components/muddat-belgisi";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -153,17 +154,14 @@ export const KARTA = "bg-[color:var(--surface)] rounded-xl shadow-sm";
 const BADGE = "inline-flex items-center px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap";
 
 export function EtalonStatusBadge({ status, qolganKun }: { status: EtalonStatus; qolganKun: number }) {
+  // Ranglar asboblar bilan bir xil (lib/muddat.ts). "Yaroqsiz" — qizil.
   switch (status) {
     case "active":
-      return <span className={`${BADGE} bg-[color:var(--c-d1fadf)] text-[color:var(--c-1a7f37)]`}>Yaroqli ({qolganKun} kun)</span>;
-    case "due_soon":
-      return <span className={`${BADGE} bg-[color:var(--c-fef3c7)] text-[color:var(--c-b45309)]`}>Yaqinlashmoqda ({qolganKun} kun)</span>;
-    case "overdue":
-      return <span className={`${BADGE} bg-[color:var(--c-fee2e2)] text-[color:var(--c-c0392b)]`}>Muddati o'tgan ({Math.abs(qolganKun)} kun)</span>;
+      return <MuddatBelgisi status="active" qolganKun={qolganKun} matn={`Yaroqli, ${qolganKun} kun qoldi`} className="py-1" />;
     case "yaroqsiz":
-      return <span className={`${BADGE} bg-[color:var(--c-fee2e2)] text-[color:var(--c-c0392b)]`}>Yaroqsiz deb topilgan</span>;
-    case "konservatsiya":
-      return <span className={`${BADGE} bg-[color:var(--c-f5f5f7)] text-[color:var(--c-6e6e73)]`}>Konservatsiyada</span>;
+      return <MuddatBelgisi status="overdue" qolganKun={qolganKun} matn="Yaroqsiz deb topilgan" className="py-1" />;
+    default:
+      return <MuddatBelgisi status={status} qolganKun={qolganKun} className="py-1" />;
   }
 }
 
