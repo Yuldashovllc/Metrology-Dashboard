@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import "@/uslublar/toza/uslub.css";
 
 // Saytda bitta uslub bor: "Toza" (src/uslublar/toza/). Uslub menyusi va qorong'i rejim
