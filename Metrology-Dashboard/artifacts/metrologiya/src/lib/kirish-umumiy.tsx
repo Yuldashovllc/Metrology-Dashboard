@@ -144,7 +144,7 @@ export const IMKONIYATLAR = [
   {
     icon: Calculator,
     nomi: "Hisoblagichlar",
-    matn: "Pt100 qarshilik termometri, 4-20 mA tok signali, birliklarni o'girish va o'lchash noaniqligini baholash.",
+    matn: "Pt100 va 100П qarshilik termometrlari, 4-20 mA tok signali, birliklarni o'girish va o'lchash noaniqligini baholash.",
   },
 ];
 
