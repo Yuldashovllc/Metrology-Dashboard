@@ -1,12 +1,17 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useLocation, useSearch } from "wouter";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, ShieldAlert, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { NE43_NOMI, keltirilganXatolikFoiz, ne43Holati, qiymatdanTok, shkalaFoizi, tokdanQiymat } from "@/lib/hisob/tok-signal";
-import { PT100_SINFLAR, diapazondami, harorat, qarshilik, ruxsatChetlanish, type ElementTuri, type Pt100Sinf } from "@/lib/hisob/pt100";
+import {
+  NE43_NOMI, keltirilganXatolikFoiz, mutlaqXatolik, ne43Holati, olchashSignalimi, qiymatdanTok, shkalaFoizi, tokdanQiymat,
+} from "@/lib/hisob/tok-signal";
+import {
+  EGRI_CHIZIQLAR, PT100_SINFLAR, T_MAX, T_MIN, diapazondami, harorat, qarshilik, qarshilikChegarasi, ruxsatChetlanish, sinfDiapazoni,
+  type EgriChiziq, type ElementTuri, type Pt100Sinf,
+} from "@/lib/hisob/pt100";
 import { TAQSIMOT_NOMI, aTuri, budjet, type BudjetQatori, type Taqsimot } from "@/lib/hisob/noaniqlik";
 import {
   BOSIM_PA,
@@ -21,7 +26,7 @@ type Bolim = "tok" | "pt100" | "noaniqlik" | "birliklar";
 
 const BOLIMLAR: { kalit: Bolim; nomi: string }[] = [
   { kalit: "tok", nomi: "4–20 mA" },
-  { kalit: "pt100", nomi: "Pt100" },
+  { kalit: "pt100", nomi: "Pt100 / 100П" },
   { kalit: "noaniqlik", nomi: "Noaniqlik byudjeti" },
   { kalit: "birliklar", nomi: "Birliklar" },
 ];
@@ -69,6 +74,31 @@ function Panel({ children }: { children: ReactNode }) {
   return <div className="bg-[color:var(--surface)] rounded-xl shadow-sm p-6 space-y-5">{children}</div>;
 }
 
+/** Tezkor hisob rasmiy yozuv yoki xavfsizlik funksiyasi o'rnida ishlatilmasligi uchun. */
+function Ogohlantirish() {
+  return (
+    <div role="note" className="flex gap-3 rounded-lg px-4 py-3 text-sm bg-[color:var(--c-fef3c7)] text-[color:var(--c-b45309)]">
+      <ShieldAlert className="w-5 h-5 shrink-0" />
+      <p>
+        <strong>Faqat tezkor tekshiruv uchun.</strong> Natijani rasmiy qiyoslov (поверка) bayonnomasiga asos qilmang. Yong'in va gaz
+        (fire &amp; gas) hamda boshqa xavfsizlik tizimlarida (SIS) ishlatmang.
+      </p>
+    </div>
+  );
+}
+
+/** Ishorali son, n xonagacha yaxlitlangan: "+0,012". */
+function ishorali(x: number, xona = 3): string {
+  const y = Number(x.toFixed(xona));
+  return `${y > 0 ? "+" : ""}${chiroyli(y)}`;
+}
+
+// 4–20 mA bo'limi uchun tayyor misollar.
+const TOK_NAMUNALARI = [
+  { nomi: "Bosim 0 … 1,6 MPa", lo: "0", hi: "1,6", birlik: "MPa", etalon: "0,8" },
+  { nomi: "Harorat −50 … 150 °C", lo: "-50", hi: "150", birlik: "°C", etalon: "50" },
+];
+
 function TokSignal() {
   const [lo, setLo] = useState("0");
   const [hi, setHi] = useState("1,6");
@@ -82,11 +112,32 @@ function TokSignal() {
   const I = son(tok);
   const x = son(etalon);
   const ch = son(chegara);
-  const xatolik = shkalaTogri && Number.isFinite(I) && Number.isFinite(x) ? keltirilganXatolikFoiz(I, x, s) : NaN;
+  // Nosozlik yoki belgilanmagan oraliqdagi tok o'lchash natijasi emas: qiymat va xatolik chiqarilmaydi.
+  const olchov = Number.isFinite(I) && olchashSignalimi(I);
+  const xatolik = shkalaTogri && olchov && Number.isFinite(x) ? keltirilganXatolikFoiz(I, x, s) : NaN;
   const holat = Number.isFinite(I) ? ne43Holati(I) : null;
 
   return (
     <Panel>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-[color:var(--c-6e6e73)]">Tayyor shkala:</span>
+        {TOK_NAMUNALARI.map((n) => (
+          <Button
+            key={n.nomi}
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setLo(n.lo);
+              setHi(n.hi);
+              setBirlik(n.birlik);
+              setEtalon(n.etalon);
+            }}
+          >
+            {n.nomi}
+          </Button>
+        ))}
+      </div>
       <div className="grid sm:grid-cols-3 gap-4">
         <Maydon id="t-lo" label="Shkala boshi (4 mA)" value={lo} onChange={setLo} />
         <Maydon id="t-hi" label="Shkala oxiri (20 mA)" value={hi} onChange={setHi} />
@@ -104,10 +155,14 @@ function TokSignal() {
       </div>
 
       {shkalaTogri && (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <Natija nomi="Tok bo'yicha qiymat" qiymat={Number.isFinite(I) ? `${chiroyli(tokdanQiymat(I, s), 6)} ${birlik}` : "—"} />
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <Natija nomi="Tok bo'yicha qiymat" qiymat={olchov ? `${chiroyli(tokdanQiymat(I, s), 6)} ${birlik}` : "—"} />
           <Natija nomi="Etalon uchun kutilgan tok" qiymat={Number.isFinite(x) ? `${chiroyli(qiymatdanTok(x, s), 6)} mA` : "—"} />
           <Natija nomi="Shkala foizi (etalon)" qiymat={Number.isFinite(x) ? `${chiroyli(shkalaFoizi(x, s), 5)} %` : "—"} />
+          <Natija
+            nomi="Mutlaq xatolik (tok bo'yicha − etalon)"
+            qiymat={Number.isFinite(xatolik) ? `${chiroyli(mutlaqXatolik(I, x, s), 4)} ${birlik}` : "—"}
+          />
           <Natija
             nomi="Keltirilgan xatolik"
             qiymat={Number.isFinite(xatolik) ? `${chiroyli(xatolik, 4)} %` : "—"}
@@ -118,10 +173,14 @@ function TokSignal() {
       {holat && (
         <Natija nomi="Signal holati (NAMUR NE 43)" qiymat={NE43_NOMI[holat]} ton={holat === "normal" ? undefined : holat.startsWith("nosozlik") ? "yomon" : "ogoh"} />
       )}
+      {holat && !olchov && (
+        <p className="text-sm text-[color:var(--c-c0392b)]">Bu tok o'lchash natijasini bildirmaydi, shuning uchun qiymat va xatolik hisoblanmadi.</p>
+      )}
 
       <Manba>
         Chiziqli bog'lanish: I = 4 + (x − boshi) / (oxiri − boshi) · 16 mA. Keltirilgan xatolik shkala diapazoniga (16 mA) nisbatan olinadi.
-        Signal holatlari: NAMUR NE 43 tavsiyasi (o'lchash signali 3,8 … 20,5 mA, nosozlik ≤ 3,6 mA yoki ≥ 21 mA). Asbobning
+        Signal holatlari: NAMUR NE 43 tavsiyasi (o'lchash signali 3,8 … 20,5 mA, nosozlik ≤ 3,6 mA yoki ≥ 21 mA; oradagi 3,6 … 3,8 va 20,5 … 21 mA oraliqlarini NE 43 belgilamagan). Ko'p o'zgartkichlarda
+        nosozlik toki sozlanadi: pasportiga qarang. Asbobning
         ruxsat etilgan xatoligini uning pasportidan yoki turi tasdiqlangan hujjatdan oling. Kalibrlash natijasi bo'yicha qaror qilishda
         etalon noaniqligini ham hisobga oling.
       </Manba>
@@ -129,74 +188,175 @@ function TokSignal() {
   );
 }
 
+const SELECT = "w-full h-9 rounded-md border border-[color:var(--c-e5e5ea)] bg-transparent px-2 text-sm";
+
+/** Hisob xato bersa (diapazondan tashqari, noto'g'ri R0) xabarini qaytaradi. */
+function hisobla(f: () => number): { q: number; xato?: string } {
+  try {
+    return { q: f() };
+  } catch (e) {
+    return { q: NaN, xato: (e as Error).message };
+  }
+}
+
 function Pt100() {
+  // Boshida hech biri tanlanmagan: noto'g'ri egri chiziq harorat xatosini sezdirmaydi.
+  const [egri, setEgri] = useState<EgriChiziq | null>(null);
   const [r0, setR0] = useState("100");
-  const [t, setT] = useState("100");
-  const [r, setR] = useState("138,51");
+  const [r, setR] = useState("");
+  const [etalon, setEtalon] = useState("");
+  const [t, setT] = useState("");
   const [sinf, setSinf] = useState<Pt100Sinf>("B");
   const [tur, setTur] = useState<ElementTuri>("simli");
 
-  const R0 = son(r0);
-  const T = son(t);
-  const R = son(r);
-  const r0Togri = R0 > 0;
-  const tdanR = r0Togri && Number.isFinite(T) ? qarshilik(T, R0) : NaN;
-  const rdanT = r0Togri && R > 0 ? harorat(R, R0) : NaN;
-  const chet = Number.isFinite(T) ? ruxsatChetlanish(T, sinf) : NaN;
-  const ichida = Number.isFinite(T) ? diapazondami(T, sinf, tur) : true;
-  const [a, b] = PT100_SINFLAR[sinf].diapazon[tur];
-
   return (
     <Panel>
-      <div className="grid sm:grid-cols-3 gap-4">
-        <Maydon id="p-r0" label="R0 (0 °C da)" value={r0} onChange={setR0} birlik="Ω" />
-        <div className="space-y-1.5">
-          <Label htmlFor="p-sinf">Sinf</Label>
-          <select id="p-sinf" className="w-full h-9 rounded-md border border-[color:var(--c-e5e5ea)] bg-transparent px-2 text-sm" value={sinf} onChange={(e) => setSinf(e.target.value as Pt100Sinf)}>
-            {(Object.keys(PT100_SINFLAR) as Pt100Sinf[]).map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </select>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Datchikdagi belgi (egri chiziq)</legend>
+        <div className="grid sm:grid-cols-2 gap-3">
+          {(Object.keys(EGRI_CHIZIQLAR) as EgriChiziq[]).map((k) => {
+            const e = EGRI_CHIZIQLAR[k];
+            return (
+              <label
+                key={k}
+                className={cn(
+                  "flex items-start gap-3 rounded-lg border px-4 py-3 cursor-pointer",
+                  egri === k
+                    ? "border-[color:var(--c-0071e3)] bg-[color:var(--c-eff6ff)]"
+                    : "border-[color:var(--c-e5e5ea)] hover:bg-[color:var(--c-f5f5f7)]",
+                )}
+              >
+                <input type="radio" name="p-egri" value={k} checked={egri === k} onChange={() => setEgri(k)} className="mt-1" />
+                <span>
+                  <span className="block font-semibold text-[color:var(--c-1d1d1f)]">
+                    {e.belgi} <span className="font-normal text-sm">({k === "pt385" ? "Pt1000 ham" : "50П ham"})</span>
+                  </span>
+                  <span className="block text-xs text-[color:var(--c-6e6e73)]">
+                    {e.standart}, α = {e.alfa} °C⁻¹
+                  </span>
+                </span>
+              </label>
+            );
+          })}
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="p-tur">Sezgir element</Label>
-          <select id="p-tur" className="w-full h-9 rounded-md border border-[color:var(--c-e5e5ea)] bg-transparent px-2 text-sm" value={tur} onChange={(e) => setTur(e.target.value as ElementTuri)}>
-            <option value="simli">Simli (wire-wound)</option>
-            <option value="plyonkali">Plyonkali (thin film)</option>
-          </select>
-        </div>
-      </div>
-      {!r0Togri && <p className="text-sm text-[color:var(--c-c0392b)]">R0 musbat son bo'lsin.</p>}
+        <p className="text-xs text-[color:var(--c-6e6e73)]">
+          Noto'g'ri tanlansa qarshilik normal ko'rinadi, harorat esa xato chiqadi: 100 °C da 1,6 °C, 500 °C da 8,6 °C. Hujjatdagi
+          "ГОСТ" so'zi yetarli emas, chunki ГОСТ 6651-2009 ikkala egri chiziqni ham o'z ichiga oladi.
+        </p>
+      </fieldset>
 
-      <div className="grid sm:grid-cols-2 gap-4">
-        <div className="space-y-3">
-          <Maydon id="p-t" label="Harorat" value={t} onChange={setT} birlik="°C" />
-          <Natija nomi="Qarshilik R(t)" qiymat={Number.isFinite(tdanR) ? `${chiroyli(tdanR, 7)} Ω` : "—"} />
-          <Natija
-            nomi={`Ruxsat etilgan chetlanish, ${sinf} sinf`}
-            qiymat={Number.isFinite(chet) ? `±${chiroyli(chet, 4)} °C` : "—"}
-            ton={ichida ? undefined : "ogoh"}
-          />
-          {!ichida && (
-            <p className="text-sm text-[color:var(--c-b45309)]">
-              Bu harorat {sinf} sinfning {tur === "simli" ? "simli" : "plyonkali"} element uchun diapazonidan tashqarida ({a} … {b} °C).
-            </p>
-          )}
-        </div>
-        <div className="space-y-3">
-          <Maydon id="p-r" label="O'lchangan qarshilik" value={r} onChange={setR} birlik="Ω" />
-          <Natija nomi="Harorat t(R)" qiymat={Number.isFinite(rdanT) ? `${chiroyli(rdanT, 6)} °C` : "—"} />
-        </div>
-      </div>
+      {egri === null ? (
+        <p className="rounded-lg px-4 py-3 text-sm bg-[color:var(--c-f5f5f7)] text-[color:var(--c-1d1d1f)]">Hisoblash uchun avval datchik belgisini tanlang.</p>
+      ) : (
+        <>
+          <div className="grid sm:grid-cols-3 gap-4">
+            <Maydon id="p-r0" label="R0 (0 °C da)" value={r0} onChange={setR0} birlik="Ω" />
+            <div className="space-y-1.5">
+              <Label htmlFor="p-sinf">Sinf</Label>
+              <select id="p-sinf" className={SELECT} value={sinf} onChange={(e) => setSinf(e.target.value as Pt100Sinf)}>
+                {(Object.keys(PT100_SINFLAR) as Pt100Sinf[]).map((k) => (
+                  <option key={k} value={k}>
+                    {k}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="p-tur">Sezgir element</Label>
+              <select id="p-tur" className={SELECT} value={tur} onChange={(e) => setTur(e.target.value as ElementTuri)}>
+                <option value="simli">Simli (wire-wound)</option>
+                <option value="plyonkali">Plyonkali (thin film)</option>
+              </select>
+            </div>
+          </div>
+          <QarshilikdanHarorat egri={egri} r0={son(r0)} sinf={sinf} tur={tur} r={r} setR={setR} etalon={etalon} setEtalon={setEtalon} />
+          <HaroratdanQarshilik egri={egri} r0={son(r0)} t={t} setT={setT} />
+        </>
+      )}
 
       <Manba>
-        IEC 60751:2022, Callendar–Van Dusen tenglamasi: A = 3,9083·10⁻³, B = −5,775·10⁻⁷, C = −4,183·10⁻¹² (C faqat 0 °C dan past).
-        Sinflar: AA ±(0,1 + 0,0017·|t|), A ±(0,15 + 0,002·|t|), B ±(0,3 + 0,005·|t|), C ±(0,6 + 0,01·|t|) °C. Batafsil: Bilim bazasidagi
-        Pt100 maqolasi. Ulanish simlari qarshiligi (2 simli sxema) bu hisobga kirmaydi.
+        Callendar–Van Dusen tenglamasi, −200 … 850 °C. Pt100, IEC 60751:2022: A = 3,9083·10⁻³, B = −5,775·10⁻⁷, C = −4,183·10⁻¹². 100П,
+        ГОСТ 6651-2009, 5.2-band: A = 3,9690·10⁻³, B = −5,841·10⁻⁷, C = −4,330·10⁻¹² (C faqat 0 °C dan past). Sinflar ikkala standartda bir
+        xil: AA ±(0,1 + 0,0017·|t|), A ±(0,15 + 0,002·|t|), B ±(0,3 + 0,005·|t|), C ±(0,6 + 0,01·|t|) °C. Natijalar{" "}
+        <a className="underline" href="https://github.com/Yuldashovllc/kipia-signal" target="_blank" rel="noreferrer">
+          kipia-signal
+        </a>{" "}
+        kutubxonasi bilan solishtirilgan. Ulanish simlari qarshiligi hisobga kirmaydi: 2 simli sxemada uni oldin ayiring (100 Ω
+        datchikda 0,39 Ω taxminan 1 °C).
       </Manba>
     </Panel>
+  );
+}
+
+function QarshilikdanHarorat({
+  egri, r0, sinf, tur, r, setR, etalon, setEtalon,
+}: {
+  egri: EgriChiziq; r0: number; sinf: Pt100Sinf; tur: ElementTuri;
+  r: string; setR: (v: string) => void; etalon: string; setEtalon: (v: string) => void;
+}) {
+  const R = son(r);
+  const T0 = son(etalon);
+  const h = Number.isFinite(R) ? hisobla(() => harorat(R, r0, egri)) : { q: NaN };
+  const xatolik = h.q - T0;
+  // Ruxsat etilgan chetlanish haqiqiy haroratda olinadi: etalon berilgan bo'lsa undan, bo'lmasa hisoblangan haroratdan.
+  const tSinf = Number.isFinite(T0) ? T0 : h.q;
+  const chet = Number.isFinite(tSinf) ? ruxsatChetlanish(tSinf, sinf) : NaN;
+  const ichida = Number.isFinite(tSinf) ? diapazondami(tSinf, sinf, tur, egri) : true;
+  const [a, b] = sinfDiapazoni(sinf, tur, egri);
+  const boshqa: EgriChiziq = egri === "pt385" ? "pt391" : "pt385";
+  const h2 = Number.isFinite(h.q) ? hisobla(() => harorat(R, r0, boshqa)).q : NaN;
+  const chegara = Number.isFinite(r0) && r0 > 0 ? qarshilikChegarasi(r0, egri) : null;
+
+  return (
+    <div className="space-y-3">
+      <h2 className="text-sm font-semibold text-[color:var(--c-1d1d1f)]">Qarshilikdan harorat va xatolik</h2>
+      <div className="grid sm:grid-cols-2 gap-4">
+        <Maydon id="p-r" label="O'lchangan qarshilik" value={r} onChange={setR} birlik="Ω" />
+        <Maydon id="p-etalon" label="Etalon termometr harorati (xatolik uchun)" value={etalon} onChange={setEtalon} birlik="°C" />
+      </div>
+      {h.xato && (
+        <p className="text-sm text-[color:var(--c-c0392b)]">
+          {h.xato}
+          {chegara && ` Ruxsat etilgan oraliq: ${chiroyli(chegara[0], 5)} … ${chiroyli(chegara[1], 5)} Ω.`}
+        </p>
+      )}
+      <div className="grid sm:grid-cols-3 gap-3">
+        <Natija nomi={`Harorat, ${EGRI_CHIZIQLAR[egri].belgi} egri chizig'i`} qiymat={Number.isFinite(h.q) ? `${chiroyli(Number(h.q.toFixed(3)))} °C` : "—"} />
+        <Natija
+          nomi="Xatolik (o'lchangan − etalon)"
+          qiymat={Number.isFinite(xatolik) ? `${ishorali(xatolik)} °C` : "—"}
+          ton={Number.isFinite(xatolik) && ichida ? (Math.abs(xatolik) <= chet + 1e-9 ? "yaxshi" : "yomon") : undefined}
+        />
+        <Natija nomi={`Ruxsat etilgan chetlanish, ${sinf} sinf`} qiymat={Number.isFinite(chet) ? `±${chiroyli(chet, 4)} °C` : "—"} ton={ichida ? undefined : "ogoh"} />
+      </div>
+      {!ichida && (
+        <p className="text-sm text-[color:var(--c-b45309)]">
+          Bu harorat {sinf} sinfning {tur === "simli" ? "simli" : "plyonkali"} element uchun diapazonidan tashqarida ({a} … {b} °C), shuning
+          uchun xatolik sinf bilan solishtirilmadi.
+        </p>
+      )}
+      {Number.isFinite(h2) && (
+        <p className="text-sm text-[color:var(--c-6e6e73)]">
+          Datchik aslida {EGRI_CHIZIQLAR[boshqa].belgi} bo'lsa, shu qarshilikda harorat {chiroyli(Number(h2.toFixed(2)))} °C bo'ladi (farqi{" "}
+          {ishorali(h2 - h.q, 2)} °C).
+        </p>
+      )}
+    </div>
+  );
+}
+
+function HaroratdanQarshilik({ egri, r0, t, setT }: { egri: EgriChiziq; r0: number; t: string; setT: (v: string) => void }) {
+  const T = son(t);
+  const r = Number.isFinite(T) ? hisobla(() => qarshilik(T, r0, egri)) : { q: NaN };
+  return (
+    <div className="space-y-3">
+      <h2 className="text-sm font-semibold text-[color:var(--c-1d1d1f)]">Haroratdan qarshilik</h2>
+      <div className="grid sm:grid-cols-2 gap-4 items-end">
+        <Maydon id="p-t" label={`Harorat (${T_MIN} … ${T_MAX} °C)`} value={t} onChange={setT} birlik="°C" />
+        <Natija nomi={`Qarshilik, ${EGRI_CHIZIQLAR[egri].belgi} egri chizig'i`} qiymat={Number.isFinite(r.q) ? `${chiroyli(Number(r.q.toFixed(3)))} Ω` : "—"} />
+      </div>
+      {r.xato && <p className="text-sm text-[color:var(--c-c0392b)]">{r.xato}</p>}
+    </div>
   );
 }
 
@@ -453,6 +613,7 @@ export default function HisoblagichlarPage() {
           </button>
         ))}
       </div>
+      {(bolim === "tok" || bolim === "pt100") && <Ogohlantirish />}
       {bolim === "tok" && <TokSignal />}
       {bolim === "pt100" && <Pt100 />}
       {bolim === "noaniqlik" && <Noaniqlik />}
